@@ -42,6 +42,17 @@ class RackTests(unittest.TestCase):
         self.assertEqual(self.requests, [["MSFT"], ["AAPL"]])  # one symbol per request
         self.assertEqual([(q.name, q.turn) for q in rot.playlist], [("MSFT", 10), ("AAPL", 11)])
 
+    def test_card_turns_get_no_stock(self):
+        rot, card = self.rot, lambda t: t % 6 >= 4  # turns 4, 5, 10, 11, ... are a card's (cards.py)
+        self.deal("MSFT", "AAPL")
+        self.assertEqual(rot.rack_turn(19.0), 3)
+        rot.refresh_rack(3)
+        self.assertIsNone(rot.rack_turn(22.5, card))  # 1.5 s before turn 4: a card's turn
+        self.assertIsNone(rot.rack_turn(28.5, card))  # in turn 4 (not a gap: turn 3 was the last stock's)
+        self.assertEqual(rot.rack_turn(34.5, card), 6)  # 1.5 s before turn 6, the next stock
+        rot.refresh_rack(6)
+        self.assertEqual([q.turn for q in rot.playlist], [6])
+
     def test_bad_symbol_skipped_and_repicked(self):
         rot = self.rot
         self.deal("AAPL", "BAD", "SPY")

@@ -157,6 +157,10 @@ lead_sec = 2
 # Off hours: how many random picks the scrolling strip shows. A new set is
 # picked (one request) every quotes_day / quotes_night below.
 strip = 10
+# Off hours: the account + strip stays up home_sec, then a full-screen card
+# (weather, futures, ...) for card_sec, then the account again, and so on.
+home_sec = 30
+card_sec = 15
 
 [intervals]
 # Seconds between refreshes. Errors back off automatically (5 s doubling,
@@ -172,6 +176,15 @@ weather = 1800         # wttr.in is a free hobby service: every 30 min is plenty
 heartbeat = 600
 auth_backoff = 1800
 instruments = 86400   # daily symbol check: which exist, which trade 24/5
+# The cards' data, fetched only in the modes whose cards use it:
+board = 180            # every stock/ETF's change (4 requests): sector tiles, top movers
+book = 120             # positions: each holding's P&L today
+vol = 300              # VIX and SPY's volatility
+calendar = 21600       # earnings and ex-dividend dates (3 requests)
+futures = 120          # front-month S&P, Nasdaq, oil, gold
+charts = 60            # market hours: a price a minute for the chart card
+curve = 10800          # Treasury yield curve (home.treasury.gov, once a day is new)
+orbit = 300            # the ISS (wheretheiss.at, 2 requests)
 
 [display]
 brightness_day = 75

@@ -1,6 +1,7 @@
 # hub75 LED ticker: panel renderer (reads display.txt, drives the LED matrix).
 # Runs as root for real-time scheduling (smooth scrolling) and GPIO access.
-# Installed by deploy/install.sh (which fills in @HUB@). Logs: journalctl -u hub75-ticker
+# Installed by deploy/install.sh (which fills in @HUB@ and copies the binary to
+# /usr/local/bin, root-owned). Logs: journalctl -u hub75-ticker
 [Unit]
 Description=hub75 ticker LED panel
 After=local-fs.target
@@ -8,7 +9,7 @@ After=local-fs.target
 [Service]
 Type=simple
 WorkingDirectory=@HUB@
-ExecStart=@HUB@/ticker/ticker
+ExecStart=/usr/local/bin/hub75-ticker --display=@HUB@/ticker/display.txt
 Restart=always
 RestartSec=5
 # Anti-flicker: the LED library always puts its refresh thread (which clocks
@@ -16,6 +17,12 @@ RestartSec=5
 # isolcpus=...2,3 in /boot/firmware/cmdline.txt (see README "Flicker"), nothing
 # else runs on those two cores, so the panel's timing isn't interrupted.
 CPUAffinity=2
+# Anti-glitch: since kernel 6.12 a "fair server" lets ordinary tasks cut in on
+# even the top-priority refresh thread for up to 50 ms a second, stopping the
+# panel's clock mid-frame (measured: 25 times per 10 s, seen as stray lines).
+# Off on CPU 3: kernel jobs there then run in the 300 us pause the refresh
+# thread leaves after every frame. "-": fine on kernels without the setting.
+ExecStartPre=-/bin/sh -c 'echo 0 > /sys/kernel/debug/sched/fair_server/cpu3/runtime'
 
 [Install]
 WantedBy=multi-user.target

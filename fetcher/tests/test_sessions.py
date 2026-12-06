@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timezone
 
 from helpers import ET, et, session, week_info
-from src.sessions import Session, SessionInfo, market_event, overnight_active, parse_time
+from src.sessions import Session, SessionInfo, departures, market_event, overnight_active, parse_time
 
 # Real API shape, captured on Saturday 2026-09-26 (no current session).
 SAT_API = {
@@ -50,7 +50,7 @@ class OvernightTests(unittest.TestCase):
         return overnight_active(et(*when), self.info, ET)
 
     def test_sunday_and_weeknights(self):
-        self.assertTrue(self.active(2026, 9, 27, 20, 0))    # Sunday night -> Monday
+        self.assertTrue(self.active(2026, 9, 27, 21, 0))    # Sunday night -> Monday
         self.assertTrue(self.active(2026, 9, 28, 3, 59))    # early Monday
         self.assertTrue(self.active(2026, 9, 28, 21, 0))    # Monday night -> Tuesday
 
@@ -58,6 +58,7 @@ class OvernightTests(unittest.TestCase):
         self.assertFalse(self.active(2026, 9, 28, 4, 0))
         self.assertFalse(self.active(2026, 9, 28, 12, 0))
         self.assertFalse(self.active(2026, 9, 28, 19, 59))
+        self.assertFalse(self.active(2026, 9, 28, 20, 30))  # exchanges' 20:00-21:00 pause
 
     def test_friday_night_and_holiday_eve(self):
         self.assertFalse(self.active(2026, 9, 25, 21, 0))   # Friday -> Saturday
@@ -99,6 +100,18 @@ class MarketEventTests(unittest.TestCase):
     def test_no_data(self):
         self.assertIsNone(market_event(et(2026, 9, 26, 12), None))
         self.assertIsNone(self.event(et(2026, 9, 26, 12), self.fri))  # nothing upcoming known
+
+
+class DeparturesTests(unittest.TestCase):
+    def test_saturday_lists_sunday_night_then_monday(self):
+        info = week_info((2026, 9, 25), (2026, 9, 28))
+        got = departures(et(2026, 9, 26, 12), info, ET)
+        self.assertEqual(got, [("OVERNIGHT", et(2026, 9, 27, 21)), ("PREMARKET", et(2026, 9, 28, 4)),
+                               ("OPEN", et(2026, 9, 28, 9, 30))])
+
+    def test_during_the_session(self):
+        got = departures(et(2026, 9, 28, 11), week_info((2026, 9, 28), (2026, 9, 29)), ET, n=2)
+        self.assertEqual(got, [("CLOSE", et(2026, 9, 28, 16)), ("AH CLOSE", et(2026, 9, 28, 20))])
 
 
 if __name__ == "__main__":

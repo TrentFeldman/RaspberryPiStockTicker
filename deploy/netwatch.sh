@@ -1,5 +1,6 @@
 #!/bin/bash
-# Network watchdog. Run every 2 minutes by hub75-netwatch.timer, as root.
+# Network watchdog. Run every 2 minutes by hub75-netwatch.timer, as root, from
+# the root-owned copy install.sh makes (/usr/local/sbin/hub75-netwatch).
 #
 # If the Pi can't resolve any host name for 10 minutes, it restarts tailscaled
 # (it runs the Pi's DNS) and reconnects the Wi-Fi, then tries again every 10
@@ -9,17 +10,16 @@
 # Why: one night the Pi's DNS died at 05:22 and nothing fixed it until
 # someone replugged it at 08:08. This is that replug, minus the human.
 #
-# Events (not every check) go to logs/netwatch.log and the journal
+# Events (not every check) go to /var/log/hub75-netwatch.log and the journal
 # (journalctl -t hub75-netwatch). Settings can be overridden through the
 # NETWATCH_* variables below; tests/netwatch_test.sh uses them.
 set -u
 
-HUB=$(cd "$(dirname "$0")/.." && pwd)
 IFACE=${NETWATCH_IFACE:-wlan0}                              # the Wi-Fi interface to reconnect
 HOSTS=${NETWATCH_HOSTS:-"api.tastyworks.com cloudflare.com"} # healthy if ANY of these resolves
 AFTER=${NETWATCH_AFTER:-600}                                # seconds broken before repairing
 STATE=${NETWATCH_STATE:-/run/hub75-netwatch}                # since = when it broke, tried = last repair
-LOG=${NETWATCH_LOG:-$HUB/logs/netwatch.log}
+LOG=${NETWATCH_LOG:-/var/log/hub75-netwatch.log}
 DRY=${NETWATCH_DRY:-}                                       # set: log the repair but don't do it
 
 say() { echo "$(date '+%F %T') $*" >> "$LOG"; logger -t hub75-netwatch "$*"; }

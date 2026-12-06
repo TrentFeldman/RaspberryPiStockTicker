@@ -5,6 +5,7 @@
 
 pretend.sh writes pretend.json:
     {"target": "2026-09-28T10:00:00-04:00", "set_at": 1790500000, "expires_min": 30}
+plus "card": "orbit" for `./pretend.sh card orbit`: only that card, all the time.
 
 While it's on, the SCHEDULE (mode, brightness, countdown, clock) follows the
 pretend time, and the pretend time keeps flowing: 5 minutes after setting
@@ -36,6 +37,12 @@ class PretendClock:
         self._set_at = 0.0                  # real epoch when pretend.sh ran
         self._expires = 0.0                 # seconds after set_at when it switches off
         self._expired_logged = False
+        self._card: str | None = None       # show only this card (cards.py), all the time
+
+    @property
+    def card(self) -> str | None:
+        """The forced card while test mode is on (call after now())."""
+        return self._card if self._target is not None and not self._expired_logged else None
 
     def _load(self) -> None:
         """Re-read the file if it changed (cheap: just a stat() otherwise)."""
@@ -48,16 +55,16 @@ class PretendClock:
             return
         if mtime == self._mtime:
             return
-        self._mtime, self._target, self._expired_logged = mtime, None, False
+        self._mtime, self._target, self._expired_logged, self._card = mtime, None, False, None
         try:
             data = json.loads(self.path.read_text())
             target = parse_time(data["target"])
             if target.tzinfo is None:
                 raise ValueError("target has no timezone")
-            self._target, self._set_at = target, float(data["set_at"])
+            self._target, self._set_at, self._card = target, float(data["set_at"]), data.get("card")
             self._expires = min(float(data.get("expires_min", self.max_minutes)), self.max_minutes) * 60
-            log.info("TEST MODE: pretending it is %s (for %s)", target.isoformat(timespec="minutes"),
-                     duration(self._expires))
+            log.info("TEST MODE: pretending it is %s (for %s)%s", target.isoformat(timespec="minutes"),
+                     duration(self._expires), f", only the {self._card} card" if self._card else "")
         except (OSError, ValueError, KeyError, TypeError) as e:
             log.warning("ignoring invalid pretend file %s: %s", self.path, e)
 

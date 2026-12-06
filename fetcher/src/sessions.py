@@ -12,6 +12,7 @@ open today) and the next.
 Also here:
     market_event()      the next open/close, for the panel's countdown
     overnight_active()  is the 24/5 overnight stock session running?
+    departures()        the next few session changes, for the departures board
 
 Everything in this file is pure logic (no network), so it's easy to test.
 All times are timezone-aware datetimes; the API gives them in UTC.
@@ -26,10 +27,11 @@ from zoneinfo import ZoneInfo
 
 from .web import ApiError
 
-# Overnight equity session (24/5 trading, e.g. Blue Ocean ATS): 20:00-04:00 ET,
-# Sunday-Thursday nights, only when the next day is a trading day.
-OVERNIGHT_START = dtime(20, 0)
-OVERNIGHT_END = dtime(4, 0)
+# Overnight equity session (Nasdaq / NYSE Arca 23/5, since 2026-12-06): 21:00-04:00 ET,
+# Sunday-Thursday nights, only when the next day is a trading day. 20:00-21:00
+# is the exchanges' daily pause: nothing trades.
+OVERNIGHT_START = dtime(21, 0)
+OVERNIGHT_END = dtime(4, 0)  # ...when pre-market begins
 
 
 def parse_time(value: str) -> datetime:
@@ -114,7 +116,7 @@ def market_event(now: datetime, info: SessionInfo | None) -> tuple[str, datetime
 def overnight_active(now: datetime, info: SessionInfo | None, tz: ZoneInfo) -> bool:
     """True during an overnight equity session (24/5 stock trading).
 
-    It runs 20:00-04:00 local and belongs to the NEXT trading day, so it's
+    It runs 21:00-04:00 local and belongs to the NEXT trading day, so it's
     active only if a session opens on that day: Sunday-Thursday nights
     normally; not on Friday nights or on the eve of a holiday.
     """
@@ -128,3 +130,22 @@ def overnight_active(now: datetime, info: SessionInfo | None, tz: ZoneInfo) -> b
     else:
         return False
     return info.on(leads_into, tz) is not None
+
+
+def departures(now: datetime, info: SessionInfo | None, tz: ZoneInfo, n: int = 3) -> list[tuple[str, datetime]]:
+    """The next `n` session changes, soonest first, for the departures board.
+
+    Each trading day brings: OVERNIGHT (21:00 the evening before), PREMARKET
+    (04:00), OPEN, CLOSE (early closes included) and AH CLOSE (the end of
+    after-hours, 20:00). Saturday noon -> Sun 21:00 OVERNIGHT, Mon 04:00
+    PREMARKET, Mon 09:30 OPEN.
+    """
+    if info is None:
+        return []
+    events = []
+    for s in info.sessions:
+        day = s.open.astimezone(tz).date()
+        events += [("OVERNIGHT", datetime.combine(day - timedelta(days=1), OVERNIGHT_START, tzinfo=tz)),
+                   ("PREMARKET", datetime.combine(day, OVERNIGHT_END, tzinfo=tz)),
+                   ("OPEN", s.open), ("CLOSE", s.close), ("AH CLOSE", s.close_ext)]
+    return sorted((e for e in events if e[1] > now), key=lambda e: e[1])[:n]

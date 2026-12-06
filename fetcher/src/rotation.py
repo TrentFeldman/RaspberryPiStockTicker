@@ -78,24 +78,28 @@ class Rotation:
 
     # -- market hours: one stock per turn ---------------------------------
 
-    def rack_turn(self, now: float) -> int | None:
+    def rack_turn(self, now: float, skip=lambda turn: False) -> int | None:
         """The turn that needs a stock picked and fetched right now, if any.
 
         Normally the next turn, ~2 s before it starts. At start-up (or after
         a gap, e.g. the network was down) the CURRENT turn is filled straight
         away so the screen isn't left empty. Gives up on a turn after
         RACK_TRIES picks without a quote (the previous stock then simply
-        stays up a turn longer).
+        stays up a turn longer). Turns where skip(turn) is true (a card's
+        turns, see cards.py) get no stock.
         """
         rotate = self.cfg.rotate_sec
         cur = int(now // rotate)
         latest = max((q.turn for q in self.playlist), default=None)
-        if latest is None or latest < cur - 1:
+        prev = cur - 1
+        while skip(prev) and prev > cur - 10:  # the last stock turn before this one
+            prev -= 1
+        if latest is None or latest < prev:
             target = cur
         else:
             target = next_turn(now, rotate, min(self.cfg.rack_lead, rotate - 1))
-        if target is None or (latest is not None and latest >= target):
-            return None  # nothing due yet, or already racked
+        if target is None or skip(target) or (latest is not None and latest >= target):
+            return None  # nothing due yet, a card's turn, or already racked
         return target if self.rack_tries.get(target, 0) < RACK_TRIES else None
 
     def refresh_rack(self, turn: int) -> None:

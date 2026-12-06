@@ -9,7 +9,7 @@
 //   +----------------------------------+
 //
 // Extras:
-//   big mover (big=1)      gold frame around the panel + "BIG MOVE" left of the change
+//   big mover (big=1)      marching gold lights around the panel + "BIG MOVE" left of the change
 //   near the 52-week high  the 52W row turns gold ("52W HI"); near the low, blue ("52W LO")
 //   last hour of trading   the clock alternates with amber "CLOSES 42m"
 //   halted                 "HALTED" in red on the bottom line
@@ -28,13 +28,21 @@
 #include "led.h"
 #include "widgets.h"
 
-// A 1-pixel gold border around the whole panel (big movers).
-inline void DrawBigMoveFrame(Canvas *c) {
-  const int W = c->width(), H = c->height();
-  DrawLine(c, 0, 0, W - 1, 0, kGold);
-  DrawLine(c, 0, H - 1, W - 1, H - 1, kGold);
-  DrawLine(c, 0, 0, 0, H - 1, kGold);
-  DrawLine(c, W - 1, 0, W - 1, H - 1, kGold);
+// Big movers: a 1-pixel border of gold lights marching clockwise round the
+// panel, like a theatre marquee (3 bright, 3 dim, 12 pixels a second).
+inline void DrawBigMoveFrame(Canvas *c, double secs) {
+  const int W = c->width(), H = c->height(), ring = 2 * (W + H) - 4;
+  const int phase = (int)(secs * 12);
+  const Color dim(kGold.r / 4, kGold.g / 4, kGold.b / 4);
+  for (int i = 0; i < ring; ++i) {  // walk the border: top, right, bottom, left
+    int x, y;
+    if (i < W) x = i, y = 0;
+    else if (i < W + H - 1) x = W - 1, y = i - W + 1;
+    else if (i < 2 * W + H - 2) x = 2 * W + H - 3 - i, y = H - 1;
+    else x = 0, y = ring - i;
+    const Color &col = ((i - phase) % 6 + 6) % 6 < 3 ? kGold : dim;
+    c->SetPixel(x, y, col.r, col.g, col.b);
+  }
 }
 
 // Top row: the symbol on the left, the price right-aligned. A long price
@@ -135,11 +143,12 @@ inline void DrawStockRanges(Canvas *c, const Fonts &f, const Quote &q, int free_
 }
 
 // The whole market-hours screen for quote `q` (see the picture at the top).
-// `health` is "" or a problem to show; `alt_phase` flips every 3 s.
+// `health` is "" or a problem to show; `alt_phase` flips every 3 s; `secs`
+// drives the big-mover lights.
 inline void DrawStockFull(Canvas *c, const Fonts &f, const Quote &q, const std::string &health,
-                          const Display &d, bool alt_phase) {
+                          const Display &d, bool alt_phase, double secs) {
   const bool big = q.Get("big") > 0;
-  if (big) DrawBigMoveFrame(c);
+  if (big) DrawBigMoveFrame(c, secs);
   DrawSymbolAndPrice(c, f, q);
   const int change_top = 1 + f.big->height() + 1;
   DrawChangeLine(c, f, q, change_top, big);

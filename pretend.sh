@@ -8,6 +8,8 @@
 #   ./pretend.sh "sat 12:00"          weekend: account + weather
 #   ./pretend.sh "mon 23:30"          sleep (night sky)
 #   ./pretend.sh "2026-12-25 11:00"   any date/time `date -d` understands
+#   ./pretend.sh card orbit           real time, but only that full-screen card, all
+#                                     the time (names: fetcher/src/cards.py CARDS)
 #   ./pretend.sh off                  back to real time
 #   ./pretend.sh                      show the current state
 #
@@ -36,12 +38,23 @@ if [ "$1" = off ]; then
   exit 0
 fi
 
+card=
+if [ "$1" = card ]; then
+  card=${2:?which card? e.g. $0 card orbit}
+  shift 2
+  set -- now "$@"
+fi
 target=$(TZ=America/New_York date -d "$1" --iso-8601=seconds) || {
   echo "couldn't understand the time '$1' (try: \"mon 10:00\" or \"2026-09-28 20:30\")" >&2
   exit 1
 }
 minutes=${2:-30}
-printf '{"target": "%s", "set_at": %s, "expires_min": %s}\n' "$target" "$(date +%s)" "$minutes" > "$FILE.tmp"
+printf '{"target": "%s", "set_at": %s, "expires_min": %s%s}\n' "$target" "$(date +%s)" "$minutes" \
+  "${card:+, \"card\": \"$card\"}" > "$FILE.tmp"
 mv "$FILE.tmp" "$FILE"
-echo "pretending it is $(TZ=America/New_York date -d "$target" '+%a %Y-%m-%d %H:%M %Z') for ${minutes} min"
+if [ -n "$card" ]; then
+  echo "showing only the $card card for ${minutes} min (if it has data; else the usual screens)"
+else
+  echo "pretending it is $(TZ=America/New_York date -d "$target" '+%a %Y-%m-%d %H:%M %Z') for ${minutes} min"
+fi
 echo "(back to real time automatically, or: $0 off)"

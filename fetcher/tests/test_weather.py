@@ -5,7 +5,7 @@ from datetime import datetime
 
 from helpers import ET
 from src.display_file import DisplayState, render_display
-from src.weather import TEMP_BANDS, UV_BANDS, _band, _sky, parse_weather
+from src.weather import TEMP_BANDS, UV_BANDS, _band, _sky, card_lines, parse_weather
 
 
 def hourly(*rows):
@@ -31,6 +31,21 @@ J1 = {
 
 
 class WeatherTests(unittest.TestCase):
+    def test_card_lines(self):
+        import copy
+        j = copy.deepcopy(J1)
+        j["weather"].append(copy.deepcopy(j["weather"][1]))
+        for day, d in zip(j["weather"], ("2026-09-29", "2026-09-30", "2026-10-01")):
+            day["date"] = d
+            for h in day["hourly"]:
+                h["weatherDesc"] = [{"value": "Partly cloudy" if h["time"] == "1200" else "Light rain"}]
+        lines, (rise, sunset) = card_lines(j, "F", datetime(2026, 9, 29, 10, 0, tzinfo=ET))
+        self.assertEqual(lines[0], "wxnow F 68:mild sun 93:hot 68:mild 30 Sunny")
+        self.assertEqual(lines[1], "wxday Tue partly 93:hot 68:mild 30")
+        self.assertEqual(lines[2], "wxday Wed rain 92:hot 71:mild 40")  # no noon step: the middle one
+        self.assertEqual(datetime.fromtimestamp(rise, ET).strftime("%H:%M"), "07:30")
+        self.assertEqual(lines[-1], f"sun {rise:.0f} {sunset:.0f}")
+
     def test_items(self):
         items, area = parse_weather(J1, "F", datetime(2026, 9, 29, 10, 0, tzinfo=ET))
         self.assertEqual(items, [

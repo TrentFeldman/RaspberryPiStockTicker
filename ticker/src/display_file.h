@@ -22,6 +22,11 @@
 //                                one line per weather item for the strip (off hours);
 //                                {name} switches colour (names: colors.h WeatherColor)
 //
+// Cards (full-screen extras, cards.h): "cards CYCLE SPAN name ...", then each
+// listed card's data lines: chart, tiles, gainers, losers, book, vol,
+// earnings, week, futures, departures, curve, wxnow, wxday, sun, orbit,
+// track. Their format is documented once, in fetcher/src/display_file.py.
+//
 // Unknown lines and keys are ignored, so the fetcher can add things without
 // breaking an older ticker. DisplayWatcher re-reads the file whenever it
 // changes.
@@ -54,6 +59,19 @@ struct Quote {
   double Get(const char *k) const { auto it = stats.find(k); return it == stats.end() ? 0 : it->second; }
 };
 
+// A "label:value" pair (sector tile, mover, holding's P&L).
+struct Named {
+  std::string name;
+  double value = 0;
+};
+
+// One day of weather for the cards: temperatures with their colour names.
+struct WeatherDay {
+  std::string label, icon;  // "Sat"; sun partly cloud fog rain snow storm
+  int hi = 0, lo = 0, rain = 0;
+  std::string hi_band, lo_band;
+};
+
 // Everything parsed from display.txt.
 struct Display {
   long updated = 0;
@@ -72,7 +90,125 @@ struct Display {
   long long event_at = 0;  // ...and its epoch (0 = unknown)
   long long offset = 0;    // test mode: pretend minus real seconds (the clock follows it)
   std::vector<std::string> weather;  // strip text items ("{mild}68F {sun}Sunny", ...), after the quotes
+
+  // Cards (see fetcher/src/display_file.py for each line).
+  int card_cycle = 0, card_span = 0;  // seconds
+  std::vector<std::string> cards;     // names, in turn order
+  std::string chart_name;             // chart: one symbol's session so far
+  double chart_prev = 0;
+  long long chart_open = 0, chart_close = 0;
+  std::vector<double> chart;          // a price per LED column; NAN = not sampled
+  std::vector<Named> tiles, gainers, losers, book;
+  double book_total = 0;
+  std::vector<double> vol;            // VIX, VIX change %, IV rank %, IV30, HV30
+  std::vector<std::vector<std::string>> earnings;  // {name, "BTO"/"AMC", change % or "na"}
+  std::string week_monday;            // "2026-12-07"
+  std::vector<std::vector<std::string>> week;      // Mon..Fri: "NAME:a" / ":p" / ":$"
+  std::vector<std::vector<std::string>> futures;   // {label, price, change %}
+  std::vector<std::pair<std::string, long long>> departures;  // label ("_" = space), epoch
+  std::vector<double> curve;          // 11 yields today, then 11 the day before
+  std::string wx_unit, wx_desc;
+  int wx_temp = 0;                    // the temperature now...
+  std::string wx_temp_band;           // ...and its colour name
+  WeatherDay wx_now;                  // the sky now; today's high, low, rain chance
+  std::vector<WeatherDay> wx_days;
+  long long sunrise = 0, sunset = 0;
+  long long orbit_t0 = 0, orbit_step = 60;
+  std::vector<std::pair<double, double>> orbit, track;  // lat, lon
 };
+
+// "a:b:c" -> {"a", "b", "c"}.
+inline std::vector<std::string> SplitOn(const std::string &s, char sep) {
+  std::vector<std::string> out;
+  size_t start = 0;
+  for (size_t i = 0; i <= s.size(); ++i)
+    if (i == s.size() || s[i] == sep) out.push_back(s.substr(start, i - start)), start = i + 1;
+  return out;
+}
+
+// "72:warm" -> 72 and "warm".
+inline void ParseTemp(const std::string &tok, int *t, std::string *band) {
+  const std::vector<std::string> p = SplitOn(tok, ':');
+  *t = atoi(p[0].c_str());
+  *band = p.size() > 1 ? p[1] : "value";
+}
+
+// The card lines (keys listed above); false if `key` isn't one of them.
+inline bool ParseCardLine(const std::string &key, std::istringstream &ss, Display *d) {
+  std::string tok;
+  auto named = [&](std::vector<Named> *out) {
+    while (ss >> tok) {
+      const size_t colon = tok.rfind(':');
+      if (colon != std::string::npos) out->push_back({tok.substr(0, colon), atof(tok.c_str() + colon + 1)});
+    }
+  };
+  auto latlon = [&](std::vector<std::pair<double, double>> *out) {
+    while (ss >> tok) {
+      const std::vector<std::string> p = SplitOn(tok, ',');
+      if (p.size() == 2) out->push_back({atof(p[0].c_str()), atof(p[1].c_str())});
+    }
+  };
+  if (key == "cards") {
+    ss >> d->card_cycle >> d->card_span;
+    while (ss >> tok) d->cards.push_back(tok);
+  } else if (key == "chart") {
+    ss >> d->chart_name >> d->chart_prev >> d->chart_open >> d->chart_close;
+    while (ss >> tok) d->chart.push_back(tok == "-" ? NAN : atof(tok.c_str()));
+  } else if (key == "tiles") {
+    named(&d->tiles);
+  } else if (key == "gainers") {
+    named(&d->gainers);
+  } else if (key == "losers") {
+    named(&d->losers);
+  } else if (key == "book") {
+    ss >> d->book_total;
+    named(&d->book);
+  } else if (key == "vol") {
+    double v;
+    while (ss >> v) d->vol.push_back(v);
+  } else if (key == "earnings" || key == "futures") {
+    while (ss >> tok) (key == "earnings" ? d->earnings : d->futures).push_back(SplitOn(tok, ':'));
+  } else if (key == "week") {
+    ss >> d->week_monday;
+    while (ss >> tok) d->week.push_back(tok == "-" ? std::vector<std::string>{} : SplitOn(tok, ','));
+  } else if (key == "departures") {
+    while (ss >> tok) {
+      const size_t colon = tok.rfind(':');
+      if (colon == std::string::npos) continue;
+      std::string label = tok.substr(0, colon);
+      for (char &ch : label) if (ch == '_') ch = ' ';
+      d->departures.push_back({label, atoll(tok.c_str() + colon + 1)});
+    }
+  } else if (key == "curve") {
+    double v;
+    while (ss >> v) d->curve.push_back(v);
+  } else if (key == "wxnow") {
+    std::string now, hi, lo;
+    ss >> d->wx_unit >> now >> d->wx_now.icon >> hi >> lo >> d->wx_now.rain;
+    ParseTemp(now, &d->wx_temp, &d->wx_temp_band);
+    ParseTemp(hi, &d->wx_now.hi, &d->wx_now.hi_band);
+    ParseTemp(lo, &d->wx_now.lo, &d->wx_now.lo_band);
+    std::getline(ss, d->wx_desc);
+    d->wx_desc.erase(0, d->wx_desc.find_first_not_of(' '));
+  } else if (key == "wxday") {
+    WeatherDay w;
+    std::string hi, lo;
+    ss >> w.label >> w.icon >> hi >> lo >> w.rain;
+    ParseTemp(hi, &w.hi, &w.hi_band);
+    ParseTemp(lo, &w.lo, &w.lo_band);
+    d->wx_days.push_back(w);
+  } else if (key == "sun") {
+    ss >> d->sunrise >> d->sunset;
+  } else if (key == "orbit") {
+    ss >> d->orbit_t0 >> d->orbit_step;
+    latlon(&d->orbit);
+  } else if (key == "track") {
+    latlon(&d->track);
+  } else {
+    return false;
+  }
+  return true;
+}
 
 // Modes that show the account value on top and the scrolling strip below.
 inline bool IsAccountMode(const std::string &mode) {
@@ -155,8 +291,11 @@ inline bool LoadDisplay(const std::string &path, Display *out, std::string *erro
     } else if (key == "test") {
       std::getline(ss, d.test_label);
       d.test_label.erase(0, d.test_label.find_first_not_of(' '));
+    } else {
+      ParseCardLine(key, ss, &d);
     }
   }
+  if (d.card_cycle <= 0 || d.card_span <= 0) d.cards.clear();  // no usable timing: no cards
   *out = d;
   return true;
 }

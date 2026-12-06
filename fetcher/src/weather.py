@@ -34,6 +34,9 @@ what colour that is (WeatherColor). The names:
 Location: config.toml [weather] location; empty = wttr.in guesses from this
 connection's IP address. The place it picked is logged ("weather for ...").
 
+The same reply also feeds three cards (card_lines(): the weather card, the
+3-day forecast and the daylight arc).
+
 Weather is a nice-to-have: if wttr.in is down, the last good weather stays
 for up to 3 hours, then the strip simply leaves it out. It never shows an
 error on the panel (the log has it).
@@ -43,7 +46,7 @@ from __future__ import annotations
 
 import time
 import urllib.parse
-from datetime import datetime
+from datetime import date, datetime
 
 from . import web
 from .config import Config
@@ -161,12 +164,50 @@ def parse_weather(data: dict, units: str, now: datetime) -> tuple[list[str], str
     return items, _clean(area)
 
 
+def _icon(desc: str) -> str:
+    """The card's pixel icon for a sky description: sun, partly, cloud, fog,
+    rain, snow or storm (the ticker draws a moon for sun/partly at night)."""
+    sky = _sky(desc)
+    if sky == "cloud" and "partly" in desc.lower():
+        return "partly"
+    return sky if sky != "value" else "cloud"
+
+
+def card_lines(data: dict, units: str, now: datetime) -> tuple[list[str], tuple[float, float]]:
+    """wttr.in j1 JSON -> (card lines, (sunrise, sunset) epochs today). `now`
+    is local time. Temperatures carry their colour name ("72:warm").
+
+        wxnow F 68:mild partly 72:warm 55:cool 30 Partly cloudy
+              unit, now, icon, today's high, low, rain %, description
+        wxday Sat partly 72:warm 55:cool 30     one per day: today and the next two
+        sun 1796637660 1796671860                today's sunrise and sunset
+    """
+    u = "C" if units == "C" else "F"
+    t = lambda rec, prefix: f"{rec[prefix + u]}:{_band(float(rec[prefix + 'F']), TEMP_BANDS, 'scorch')}"
+    rain = lambda day: max(int(h["chanceofrain"]) for h in day["hourly"])
+    cur, today = data["current_condition"][0], data["weather"][0]
+    desc = _clean(cur["weatherDesc"][0]["value"])
+    lines = [f"wxnow {u} {t(cur, 'temp_')} {_icon(desc)} {t(today, 'maxtemp')} {t(today, 'mintemp')} "
+             f"{rain(today)} {desc}"]
+    for day in data["weather"][:3]:
+        noon = next((h for h in day["hourly"] if h["time"] == "1200"), day["hourly"][len(day["hourly"]) // 2])
+        lines.append(f"wxday {date.fromisoformat(day['date']):%a} {_icon(noon['weatherDesc'][0]['value'])} "
+                     f"{t(day, 'maxtemp')} {t(day, 'mintemp')} {rain(day)}")
+    sky = today["astronomy"][0]
+    at = lambda hhmm: datetime.combine(now.date(), datetime.strptime(hhmm, "%I:%M %p").time(), now.tzinfo).timestamp()
+    sun = (at(sky["sunrise"]), at(sky["sunset"]))
+    lines.append(f"sun {sun[0]:.0f} {sun[1]:.0f}")
+    return lines, sun
+
+
 class WeatherData:
-    """The latest weather items for the strip."""
+    """The latest weather items for the strip, and the weather cards."""
 
     def __init__(self, cfg: Config):
         self.cfg = cfg
         self.items: list[str] = []
+        self.card: list[str] = []                 # card_lines()
+        self.sun: tuple[float, float] | None = None  # today's sunrise, sunset (epochs)
         self.at = 0.0    # epoch of the last good refresh
         self.area = ""   # place wttr.in reported (logged when it changes)
 
@@ -174,13 +215,19 @@ class WeatherData:
         url = WTTR_URL + urllib.parse.quote(self.cfg.weather_location) + "?format=j1"
         data = web.http_json("GET", url, timeout=self.cfg.timeout)
         try:
-            items, area = parse_weather(data, self.cfg.weather_units, datetime.now(self.cfg.tz))
+            now = datetime.now(self.cfg.tz)
+            items, area = parse_weather(data, self.cfg.weather_units, now)
         except (KeyError, IndexError, TypeError, ValueError, AttributeError) as e:
             raise ApiError(200, "bad_weather", f"unexpected wttr.in reply ({type(e).__name__}: {e})") from None
+        try:  # the cards are extras: without them the strip still gets its weather
+            card, sun = card_lines(data, self.cfg.weather_units, now)
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError) as e:
+            log.warning("weather cards: unexpected wttr.in reply (%s: %s)", type(e).__name__, e)
+            card, sun = [], None
         if area != self.area:
             log.info("weather for %s", area)
             self.area = area
-        self.items, self.at = items, time.time()
+        self.items, self.card, self.sun, self.at = items, card, sun, time.time()
 
     def current(self, now: float) -> list[str]:
         """The items to show now: [] if there's none yet or it's over 3 hours old."""

@@ -33,7 +33,8 @@ from .util import unique
 
 # The [intervals] entries the code uses (seconds). All required.
 INTERVALS = ("sessions", "instruments", "quotes_day", "quotes_night", "account", "account_quiet",
-             "weather", "heartbeat", "auth_backoff")
+             "weather", "heartbeat", "auth_backoff",
+             "board", "book", "vol", "calendar", "futures", "charts", "curve", "orbit")
 
 
 @dataclass
@@ -64,6 +65,8 @@ class Config:
     rotate_sec: float             # each stock's turn on the full screen (market hours)
     rack_lead: float              # pick + fetch the next stock this many seconds before its turn
     strip_size: int               # off hours: random picks in the scrolling strip
+    home_sec: int                 # off hours: the account + strip between cards...
+    card_sec: int                 # ...and each card
     # [intervals]: data source name -> seconds between refreshes
     intervals: dict[str, float]
     # [display]
@@ -123,6 +126,8 @@ def load_config(path: Path) -> Config:
             rotate_sec=max(5.0, float(rot["seconds"])),
             rack_lead=float(rot["lead_sec"]),
             strip_size=max(1, int(rot["strip"])),
+            home_sec=max(5, int(rot["home_sec"])),
+            card_sec=max(5, int(rot["card_sec"])),
             intervals={k: float(iv[k]) for k in INTERVALS},
             brightness_day=int(disp["brightness_day"]),
             brightness_night=int(disp["brightness_night"]),

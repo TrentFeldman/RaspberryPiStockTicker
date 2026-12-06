@@ -1,4 +1,5 @@
-"""HTTP: every request the fetcher makes goes through http_json() below.
+"""HTTP: every request the fetcher makes goes through http_json() below
+(or http_text(), its twin for the one non-JSON source: Treasury's XML).
 
 That gives one place for the rules every call follows:
   * JSON in, JSON out, with a timeout
@@ -20,6 +21,7 @@ Error examples, as they appear in the log and on the panel:
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -95,8 +97,14 @@ def parse_error_body(status: int | None, body: bytes) -> ApiError:
     return ApiError(status, "unknown", " ".join(text.split())[:100])
 
 
+def http_text(url: str, *, timeout: float = 15) -> str:
+    """GET a text reply (XML); same error handling as http_json()."""
+    return http_json("GET", url, timeout=timeout, headers={"Accept": "*/*"},
+                     parse=lambda r: r.read().decode("utf-8", "replace"))
+
+
 def http_json(method: str, url: str, *, headers: dict | None = None, body: dict | None = None,
-              timeout: float = 15) -> dict:
+              timeout: float = 15, parse=json.load):
     """One HTTP request returning the parsed JSON reply; raises ApiError on
     any failure (HTTP error, no network, timeout, reply isn't JSON)."""
     h = {"User-Agent": USER_AGENT, "Accept": "application/json", **(headers or {})}
@@ -107,12 +115,12 @@ def http_json(method: str, url: str, *, headers: dict | None = None, body: dict 
     req = urllib.request.Request(url, data=data, headers=h, method=method)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.load(r)
+            return parse(r)
     except urllib.error.HTTPError as e:  # the server answered with an error status
         raise parse_error_body(e.code, e.read()) from None
     except urllib.error.URLError as e:   # never reached the server (DNS, refused, ...)
         raise ApiError(None, "unreachable", str(e.reason)) from None
-    except (TimeoutError, ConnectionError, OSError) as e:
+    except (OSError, http.client.HTTPException) as e:  # timeouts, resets, truncated replies (IncompleteRead)
         raise ApiError(None, type(e).__name__, str(e)) from None
     except ValueError as e:              # the reply wasn't valid JSON
         raise ApiError(None, "bad_json", str(e)) from None

@@ -33,6 +33,15 @@ class PretendTests(unittest.TestCase):
         self.assertTrue(on)
         self.assertEqual(eff, et(2026, 9, 28, 10, 5))
 
+    def test_forced_card(self):
+        with self.assertLogs("fetcher", level="INFO"):
+            self.path.write_text(json.dumps({"target": "2026-09-28T10:00:00-04:00", "set_at": self.real.timestamp(),
+                                             "expires_min": 10, "card": "orbit"}))
+            self.clock.now(self.real)
+            self.assertEqual(self.clock.card, "orbit")
+            self.clock.now(self.real + timedelta(minutes=11))  # expired
+        self.assertIsNone(self.clock.card)
+
     def test_expires(self):
         with self.assertLogs("fetcher", level="INFO") as cm:
             self.write("2026-09-28T10:00:00-04:00", self.real.timestamp(), expires=10)

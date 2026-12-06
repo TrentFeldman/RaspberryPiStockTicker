@@ -1,0 +1,31 @@
+# SAMPLE - every card, with made-up data (weekend afternoon, Sun 2026-12-06 3:18 pm).
+# The fetcher lists only the cards for the mode and with fresh data; this lists all of them,
+# one every 45 s (30 s account + strip, then a card for 15 s). Format: fetcher/src/display_file.py.
+# Run: ./ticker/ticker --display=ticker/samples/cards.txt --stale-after=0
+updated 1
+mode weekend
+brightness 70
+status ok
+event open 1796653800
+account 12345.67 98.76 0.80
+weather {mild}68F {cloud}Partly cloudy
+weather {label}Today {warm}72{label}/{cool}55F {rain}rain 30%
+cards 45 15 weather forecast daylight life week futures orbit departures curve chart heatmap movers book vol earnings
+wxnow F 68:mild partly 72:warm 55:cool 30 Partly cloudy
+sun 1796558460 1796592660
+wxday Sun partly 72:warm 55:cool 30
+wxday Mon rain 61:cool 48:cold 70
+wxday Tue sun 58:cool 41:cold 10
+week 2026-12-07 ORCL:p LULU:p,KO:a AVGO:p,ADBE:p,SPY:$ COST:p -
+futures S&P:7366.75:-0.07 NDQ:27209.25:-0.07 OIL:58.42:0.31 GOLD:4212.30:0.12
+orbit 1796588100 60 -8.7,-27.1 -11.8,-24.9 -14.8,-22.6 -17.7,-20.3 -20.7,-17.8 -23.6,-15.3 -26.4,-12.6 -29.2,-9.8 -31.9,-6.8 -34.5,-3.7
+track -34.5,-3.7 -50.9,36.7 -45.2,86.6 -22.9,117.3 4.1,137.7 30.5,159.8 49.4,-163.3 47.6,-111.9 26.8,-78.1 -0.0,-56.9
+departures OVERNIGHT:1796608800 PREMARKET:1796634000 OPEN:1796653800
+curve 4.29 4.34 4.52 4.71 4.86 4.89 4.92 4.99 5.08 5.47 5.42 4.30 4.36 4.55 4.75 4.91 4.94 4.97 5.03 5.11 5.49 5.44
+chart NVDA 111.12 1796394600 1796418000 112.60 112.22 111.93 111.89 112.11 111.85 111.56 111.37 111.66 111.40 111.68 111.88 111.61 111.70 111.71 111.69 112.20 111.89 111.51 111.97 111.94 111.73 111.63 111.57 112.03 111.83 111.64 111.77 111.87 112.34 112.70 112.63 112.42 112.78 113.28 112.91 113.18 113.57 113.77 113.57 113.89 114.16 113.94 114.13 113.93 113.58 113.49 113.40 113.36 113.55 113.91 114.38 114.87 115.37 115.69 115.58 115.34 115.51 115.61 115.83 115.52 115.30 115.74 115.89 116.12 115.81 115.78 116.21 116.40 116.90 116.69 116.70 117.03 117.04 117.36 117.47 117.19 116.88 117.38 117.09 116.87 116.78 117.03 117.41 117.45 117.50 117.82 117.68 117.62 117.78 117.96 117.60 117.31 117.04 117.30 117.54 118.02
+tiles TECH:1.84 COMM:0.92 DISC:0.41 FIN:-0.22 HLTH:-0.87 INDU:0.15 STPL:-0.48 ENRG:-2.31 MATL:0.63 RE:-1.12 UTIL:0.00 S&P:0.52
+gainers NVDA:6.21 AMD:4.10 SMCI:3.95 PLTR:3.20
+losers XOM:-2.31 ENPH:-1.98 KO:-1.20 JNJ:-0.94
+book 784.00 NVDA:612.00 AAPL:348.00 MSFT:164.00 XOM:-41.00 KO:-88.00 JNJ:-211.00
+vol 17.42 -3.40 23.00 14.80 12.10
+earnings ADBE:AMC:7.80 CIEN:BTO:3.12 AVGO:AMC:-2.31 GME:AMC:na

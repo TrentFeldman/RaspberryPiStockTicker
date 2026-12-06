@@ -107,6 +107,7 @@ int main(int argc, char **argv) {
   auto last_check = start;
   const int frames_per_px = opt.scroll_speed > 0 ? std::max(1, (int)std::lround(kRefreshHz / opt.scroll_speed)) : 0;
   Animation anim{StripScroller(W, frames_per_px), ShootingStar()};
+  long frame_no = 0;
 
   // 3. The frame loop.
   while (!g_stop) {
@@ -124,7 +125,7 @@ int main(int argc, char **argv) {
     fr.loaded = watcher.loaded();
     fr.load_error = watcher.error();
     fr.featured = FeaturedIndex(display.quotes, display.rotate > 0 ? display.rotate : 5);  // samples: no rotate line
-    anim.strip.Step();
+    fr.frame = frame_no++;
     fr.secs = std::chrono::duration<double>(now - start).count();
     fr.alt_phase = static_cast<long>(fr.secs / 3) % 2 == 0;  // alternate every 3 s
     fr.health = HealthText(display, fr.loaded, time(nullptr), opt.stale_after, fr.alt_phase);

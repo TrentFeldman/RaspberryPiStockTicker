@@ -17,6 +17,31 @@ without the other. One setting per line, plain text:
     quote NVDA 118.02 6.21 chg=6.90 lo=111.80 hi=118.30 big=1 turn=298409335
     weather Today 93/68F          one line per strip item (off hours only; text, in the strip after the quotes)
 
+Cards (the full-screen extras; timing and choice: cards.py). The list, then
+the data of each listed card, one line or more each:
+
+    cards 36 12 chart heatmap movers book vol earnings curve
+                                  CYCLE SPAN (seconds), then the card names in turn order
+    chart SPY 681.20 1796567400 1796590800 680.12 680.50 - ...
+                                  name, previous close, session open and close (epochs),
+                                  then a price per LED column so far ("-" = not sampled)
+    tiles TECH:1.84 COMM:0.92 ... S&P:0.52        sector tiles: label:change %
+    gainers NVDA:6.21 ...  /  losers XOM:-2.31 ...  top movers: name:change %
+    book 784.12 NVDA:612.00 ... JNJ:-211.00       today's P&L total, then name:P&L $ best first
+    vol 17.42 -3.40 23.00 14.80 12.10             VIX, VIX change %, SPY IV rank %, IV30, HV30
+    earnings ADBE:AMC:7.80 CIEN:BTO:na            name:BTO|AMC:change % today ("na" unknown)
+    week 2026-12-07 ADBE:p,AVGO:p - COST:p ...    Monday's date, then Mon..Fri: up to 3
+                                                  name:a (before the open) / :p (after the
+                                                  close) / :$ (holding goes ex-dividend), or "-"
+    futures S&P:7366.75:-0.07 NDQ:...             label:price:change %
+    departures OVERNIGHT:1796605200 PREMARKET:... label:epoch, the next session changes ("_" = space)
+    curve 4.29 ... 5.42 4.30 ... 5.44             Treasury yields 1M..30Y: today's 11, then the day before's
+    wxnow F 68:mild partly 72:warm 55:cool 30 Partly cloudy
+    wxday Sat partly 72:warm 55:cool 30           see weather.py card_lines()
+    sun 1796637660 1796671860                     today's sunrise and sunset (epochs)
+    orbit 1796584778 60 -22.4,141.4 ...           the ISS: first epoch, seconds apart, lat,lon x10
+    track -1.2,170.3 ...                          its path ahead (9, 18 ... 90 minutes)
+
 The ticker's side of this format is ticker/src/display_file.h; keep the two
 in step. The file is replaced in one step (write_atomic), so the ticker never
 reads half a file.
@@ -50,6 +75,9 @@ class DisplayState:
     offset: float = 0.0              # pretend minus real seconds (test mode), for the ticker's clock
     big_move_pct: float = 0.0        # tag quotes moving at least this much (0 = off)
     weather: list[str] = field(default_factory=list)  # strip text items ("68F Sunny", ...)
+    cards: list[str] = field(default_factory=list)    # card names, in turn order (cards.py)
+    card_timing: tuple[int, int] = (30, 10)           # CYCLE, SPAN seconds
+    card_lines: list[str] = field(default_factory=list)  # the listed cards' data lines
 
 
 def _price(v: float) -> str:
@@ -92,6 +120,9 @@ def render_display(st: DisplayState) -> str:
         lines.append(f"quote {q.name} {_price(q.price)} {q.pct:.2f}{extras}")
     if st.mode in ACCOUNT_MODES:  # only the account screens have the strip
         lines += [f"weather {w}" for w in st.weather]
+    if st.cards and st.mode != "sleep":
+        lines.append(f"cards {st.card_timing[0]} {st.card_timing[1]} " + " ".join(st.cards))
+        lines += st.card_lines
     return "\n".join(lines) + "\n"
 
 

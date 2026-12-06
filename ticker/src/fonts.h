@@ -8,6 +8,9 @@
 //   small  labels, clock, ranges, health text    (default 5x8)
 //   strip  the scrolling strip                   (default 7x13)
 //
+// The cards (cards.h) also use three fixed small fonts from the LED
+// library: tiny 5x7 (labels, rows), micro 4x6 (axis labels), num 6x10.
+//
 // Nothing is laid out at fixed pixel positions: rows are placed from the
 // font heights, so a different font choice still fits.
 #pragma once
@@ -54,6 +57,9 @@ struct Fonts {
   const Font *mid = nullptr;    // change lines
   const Font *small = nullptr;  // index, labels, health
   const Font *strip = nullptr;  // scrolling strip
+  const Font *tiny = nullptr;   // cards: 5x7
+  const Font *micro = nullptr;  // cards: 4x6
+  const Font *num = nullptr;    // cards: 6x10
 };
 
 // Load the fonts named in `choice`. A font that fails to load falls back to
@@ -70,6 +76,10 @@ inline bool ResolveFonts(const FontChoice &choice, FontCache *cache, Fonts *out)
     if (!f) return false;
     *slot[i] = f;
   }
+  const Font *fixed = nullptr;  // the cards' fonts; a missing one falls back to `small`
+  out->tiny = (fixed = cache->Get(std::string(FONT_DIR) + "5x7.bdf")) ? fixed : out->small;
+  out->micro = (fixed = cache->Get(std::string(FONT_DIR) + "4x6.bdf")) ? fixed : out->small;
+  out->num = (fixed = cache->Get(std::string(FONT_DIR) + "6x10.bdf")) ? fixed : out->small;
   return true;
 }
 

@@ -70,7 +70,7 @@ signal each other.
 | `logs.py` | log setup; hides secrets; collapses repeated errors |
 | `config.py` | reads `config.toml` into one `Config` |
 | `credentials.py` | the **only** file that reads `tastytrade.conf` (secrets) |
-| `web.py` | every HTTP request (`http_json`), and `ApiError` |
+| `web.py` | every HTTP request (`http_json`, `http_text`), and `ApiError` |
 | `tastytrade.py` | logged-in tastytrade client: token refresh, 100-symbol batches |
 | `sessions.py` | market calendar: open/close times, the countdown target, 24/5 nights |
 | `schedule.py` | which mode it is; brightness; moon phase |
@@ -83,6 +83,9 @@ signal each other.
 | `weather.py` | weather for the strip (wttr.in) |
 | `account.py` | account value and day change |
 | `rotation.py` | what's on screen: next stock (market hours) or the strip |
+| `cards.py` | the cards: which ones each mode shows, their timing, their display lines |
+| `extras.py` | the cards' tastytrade data: every quote (heatmap, movers), positions, VIX, earnings and dividend dates, futures, chart samples |
+| `public.py` | the cards' public data: the Treasury yield curve, the ISS |
 | `app.py` | the main loop (`Fetcher.tick`) |
 | `check.py` | `fetcher.py --check` report |
 
@@ -96,12 +99,15 @@ signal each other.
 | `screen_account.h` | the account value (outside market hours) |
 | `strip.h` | the scrolling strip |
 | `night_sky.h` | the sleep screen |
+| `cards.h` | the cards (full-screen extras), and which one is up |
+| `ambient.h` | Game of Life and the ISS map |
+| `world_map.h` | the ISS card's land mask (baked from Natural Earth) |
 | `health.h` | STALE / error text, the NO DATA screen |
 | `widgets.h` | arrows, change text, range bars |
 | `format.h` | number formatting (commas, prices, range labels) |
 | `clock.h` | clock and OPENS/CLOSES countdown |
 | `rotation.h` | whose turn it is |
-| `fonts.h` | the four font roles, and where the strip sits |
+| `fonts.h` | the four font roles (plus the cards' fixed small fonts), and where the strip sits |
 | `colors.h` | every colour |
 | `led.h` | short names for the LED library's drawing tools |
 
@@ -128,6 +134,9 @@ keyboard input for `calibrate`.
 | Weather place or units | `config.toml` `[weather]`; what it says and which colour name each piece gets: `fetcher/src/weather.py` |
 | Weather colours | `ticker/src/colors.h` `WeatherColor` |
 | Night sky | `ticker/src/night_sky.h` |
+| Which cards show when, and for how long | `fetcher/src/cards.py` `CARDS`, `timing()` |
+| A card's look | `ticker/src/cards.h` (data: `extras.py` / `public.py` / `weather.py card_lines()`) |
+| A new card | data + its display line (`cards.py` `_lines()`), parse it (`display_file.h` `ParseCardLine`), draw it (`cards.h` `DrawCard`) |
 | STALE timing | `ticker --stale-after=` (seconds, default 300) |
 | What's on the panel when something breaks | fetcher `app.py` `status_line()`, ticker `health.h` |
 | Self-repair when the network dies | `deploy/netwatch.sh` (a timer from `deploy/`; test: `tests/netwatch_test.sh`) |
@@ -161,3 +170,4 @@ The running services keep the old version until they're restarted
 | Dry run | `cd fetcher && python3 fetcher.py --once` | one full tick, printed instead of written |
 | Other times of day | `bash tests/pretend_modes.sh` | `--once` at six pretend times |
 | Look at a screen | `sudo ./ticker/ticker --display=ticker/samples/market.txt --stale-after=0` | the real panel, sample data |
+| README pictures | `bash docs/screenshots.sh [LED library dir]` | renders `docs/*.gif` with `docs/sim.cpp`, no Pi needed |
