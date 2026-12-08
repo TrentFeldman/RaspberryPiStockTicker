@@ -114,7 +114,7 @@ inline void DrawPick(Canvas *c, const Fonts &f, const Layout &layout, const Disp
       DrawNightSky(c, d, fr.secs, &anim->shooting_star);
       break;
     case Pick::kStock:
-      DrawStockFull(c, f, p.quote, fr.health, d, fr.alt_phase, fr.secs);
+      DrawStockFull(c, f, p.quote, fr.health, d, fr.secs);
       break;
     case Pick::kCard:
       DrawCard(c, f, d, p.card, fr.secs, age, fr.frame, &anim->cards);

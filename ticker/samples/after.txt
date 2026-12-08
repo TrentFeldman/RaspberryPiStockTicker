@@ -1,11 +1,11 @@
 # SAMPLE - after hours: account value pinned on top (made-up numbers).
-# Label row: "ACCOUNT" alternates with "OPENS FRI" (a far-off sample event); clock on the right.
+# Label row: "ACCOUNT" alternates with "CLOSES FRI" (a far-off sample event); clock on the right.
 # Run: ./ticker/ticker --display=ticker/samples/after.txt --stale-after=0
 updated 1
 mode after
 brightness 70
 status ok
-event open 4102444800
+event close 4102444800
 account 12345.67 98.76 0.80
 quote AAPL 341.46 1.65
 quote MSFT 512.10 -0.31

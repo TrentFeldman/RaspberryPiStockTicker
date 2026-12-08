@@ -13,8 +13,8 @@ what is actually trading):
     mode        stocks/ETFs
     ---------   ---------------------------------------------------------
     market      all
-    pre, after  only those that trade 24/5
-    overnight   24/5 ones, while the overnight session runs (Sun-Thu nights)
+    pre, after  only those that trade 23/5
+    overnight   23/5 ones, while the overnight session runs (Sun-Thu nights)
     weekend     none (the strip shows just the weather)
     sleep       nothing is shown
 """
@@ -27,7 +27,7 @@ import random
 def eligible(overnight_ok: bool, mode: str, overnight_session: bool) -> bool:
     """Whether a stock may be picked right now (see the table above).
 
-    overnight_ok       the stock is permitted in the 24/5 overnight session
+    overnight_ok       the stock is permitted in the 23/5 overnight session
     overnight_session  the overnight session is running right now
     """
     if mode == "market":

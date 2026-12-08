@@ -70,7 +70,7 @@ class RackTests(unittest.TestCase):
         stocks, rot = self.fetcher.stocks, self.rot
         stocks.known, stocks.overnight_ok = {"AAPL", "MSFT", "SPY"}, {"AAPL", "SPY"}
         self.assertEqual(rot.pool("market", False), ["AAPL", "MSFT", "SPY"])  # BAD: unknown
-        self.assertEqual(rot.pool("after", False), ["AAPL", "SPY"])            # 24/5 only
+        self.assertEqual(rot.pool("after", False), ["AAPL", "SPY"])            # 23/5 only
         self.assertEqual(rot.pool("weekend", False), [])
 
     def test_strip_is_one_request(self):

@@ -1,4 +1,4 @@
-# SAMPLE - weeknight 21:00-23:00: dimmed, account on top, strip = 24h stocks + weather.
+# SAMPLE - weeknight 21:00-23:00: dimmed, account on top, strip = overnight stocks + weather.
 # Run: ./ticker/ticker --display=ticker/samples/overnight.txt --stale-after=0
 updated 1
 mode overnight

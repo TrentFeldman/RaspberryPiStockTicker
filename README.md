@@ -14,7 +14,7 @@ Either one can be restarted without the other. [CODE_GUIDE.md](CODE_GUIDE.md) is
 
 ![Market hours: one stock at a time, full screen, a new one every 6 s](docs/market.gif)
 
-![After hours: the account value on top, a scrolling strip of 24h stocks and the weather below](docs/after.gif)
+![After hours: the account value on top, a scrolling strip of overnight stocks and the weather below](docs/after.gif)
 
 ![Night: twinkling stars, the moon at its real phase, the odd shooting star](docs/sleep.gif)
 
@@ -42,13 +42,17 @@ Either one can be restarted without the other. [CODE_GUIDE.md](CODE_GUIDE.md) is
 
 The mode is picked from the clock (America/New_York). Session times come from tastytrade's
 market-sessions API, so holidays and early closes are handled automatically.
+Stocks trade 23 hours a day (Nasdaq / NYSE Arca 23/5, since 2026-12-06): from 21:00 the evening
+before a trading day until after-hours ends at 20:00. The account screens' label alternates with
+that countdown: `CLOSES 2h55m` while trading, `OPENS 42m` in the 20:00–21:00 pause, `OPENS SUN`
+over the weekend.
 
 | Mode | When | Screen |
 |---|---|---|
 | `market` | regular session | one random stock full screen, 6 s each: price, change, day and 52-week ranges, open/gap |
-| `pre` / `after` | 06:30 → open, close → 20:00 | account value, plus a strip of 24h stocks and weather |
+| `pre` / `after` | 06:30 → open, close → 20:00 | account value, plus a strip of overnight stocks and weather |
 | `weekend` | weekends and holidays, 06:30–20:00 | account value, plus a weather strip |
-| `overnight` | 20:00–23:00 | account value, plus a weather strip (and 24h stocks while an overnight session runs); dimmed |
+| `overnight` | 20:00–23:00 | account value, plus a weather strip (and overnight stocks while an overnight session runs); dimmed |
 | `sleep` | 23:00–06:30 | night sky: twinkling stars, the moon at its real phase, shooting stars |
 
 - **Cards:** full-screen extras take turns with the usual screen. Market hours: 4 stocks (24 s),
@@ -66,7 +70,7 @@ market-sessions API, so holidays and early closes are handled automatically.
 - **Slides:** each new stock, card or account screen slides in from the right.
 - **Random picks:** stocks are dealt from a shuffled deck, so none repeats until all have been shown.
 - **Big movers:** a stock that moved ≥ `big_move_pct` gets marching gold lights round the panel and one extra turn.
-- **Overnight prices:** 24h stocks use the bid/ask midpoint, because `last` and `mark` stay frozen overnight.
+- **Overnight prices:** overnight stocks use the bid/ask midpoint, because `last` and `mark` stay frozen overnight.
 - **Weather:** colour-coded, from wttr.in (no API key). It's fetched only while the strip is on
   screen, at most every 30 min.
 - **Health:** problems show on the panel in red: `! NO NETWORK 12m`, `STALE 12m`, `! AUTH`, `! QUOTES …`, `NO DATA`.
@@ -98,7 +102,7 @@ market-sessions API, so holidays and early closes are handled automatically.
 Clone on the Pi (`git clone … ~/hub75`, then `git pull` to update), or push from another machine:
 
 ```bash
-rsync -av --exclude-from=.gitignore ./ pi@raspberrypi:hub75/
+rsync -av --exclude=.git --exclude-from=.gitignore ./ pi@raspberrypi:hub75/
 ssh pi@raspberrypi 'cd hub75 && make && cd fetcher && python3 -m unittest discover tests'
 ssh -t pi@raspberrypi 'sudo hub75/deploy/install.sh'   # installs the new build and restarts
 ```

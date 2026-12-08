@@ -1,10 +1,10 @@
-"""Stocks and ETFs from tastytrade: which exist, which trade 24/5, and their quotes.
+"""Stocks and ETFs from tastytrade: which exist, which trade 23/5, and their quotes.
 
 StockData keeps three lists about the symbols in config.toml:
 
   known         symbols tastytrade recognises (checked once a day, so a typo
                 or a delisted symbol is never picked)
-  overnight_ok  symbols allowed in the 24/5 overnight session (same check)
+  overnight_ok  symbols allowed in the 23/5 overnight session (same check)
   bad           symbols that were picked but came back with no usable price;
                 skipped until the next daily check
 
@@ -45,7 +45,7 @@ class StockData:
             log.warning("no usable quote for %s; skipping it until the daily symbol check", symbol)
 
     def refresh_instruments(self) -> None:
-        """Daily symbol check: which configured stocks exist, and which trade 24/5.
+        """Daily symbol check: which configured stocks exist, and which trade 23/5.
         Also gives every symbol marked bad a fresh chance."""
         items = self.client.get_items("/instruments/equities", [("symbol[]", s) for s in self.cfg.equities])
         found = {i["symbol"] for i in items}
@@ -54,7 +54,7 @@ class StockData:
         if found != self.known and unknown:  # log only when the answer changes
             log.warning("not found at tastytrade, never picked (typo, renamed or delisted?): %s", " ".join(unknown))
         if ok != self.overnight_ok:
-            log.info("overnight (24/5) eligible: %d of %d; not eligible: %s", len(ok), len(found),
+            log.info("overnight (23/5) eligible: %d of %d; not eligible: %s", len(ok), len(found),
                      " ".join(s for s in self.cfg.equities if s in found and s not in ok) or "none")
         if self.bad:
             log.info("daily re-check: picking again %s", " ".join(sorted(self.bad)))

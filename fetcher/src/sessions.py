@@ -9,9 +9,14 @@ open today) and the next.
     Session     one trading day: open 9:30, close 16:00, extended close 20:00
     SessionInfo those (up to) three sessions, with lookups by day
 
+Since 2026-12-06 stocks trade 23 hours a day (Nasdaq / NYSE Arca 23/5): each
+trading day starts with the overnight session at 21:00 the evening before
+and ends with after-hours at 20:00, then a one-hour pause.
+
 Also here:
-    market_event()      the next open/close, for the panel's countdown
-    overnight_active()  is the 24/5 overnight stock session running?
+    trading_start()     21:00 the evening before a session: when its trading starts
+    market_event()      the next open/close (21:00 / 20:00), for the panel's countdown
+    overnight_active()  is the 23/5 overnight stock session running?
     departures()        the next few session changes, for the departures board
 
 Everything in this file is pure logic (no network), so it's easy to test.
@@ -27,7 +32,7 @@ from zoneinfo import ZoneInfo
 
 from .web import ApiError
 
-# Overnight equity session (Nasdaq / NYSE Arca 23/5, since 2026-12-06): 21:00-04:00 ET,
+# Overnight equity session (23/5, see above): 21:00-04:00 ET,
 # Sunday-Thursday nights, only when the next day is a trading day. 20:00-21:00
 # is the exchanges' daily pause: nothing trades.
 OVERNIGHT_START = dtime(21, 0)
@@ -94,27 +99,34 @@ class SessionInfo:
         return max(opened, key=lambda s: s.open) if opened else None
 
 
-def market_event(now: datetime, info: SessionInfo | None) -> tuple[str, datetime] | None:
+def trading_start(s: Session, tz: ZoneInfo) -> datetime:
+    """When session `s`'s trading starts: its overnight session, 21:00 the evening before."""
+    return datetime.combine(s.open.astimezone(tz).date() - timedelta(days=1), OVERNIGHT_START, tzinfo=tz)
+
+
+def market_event(now: datetime, info: SessionInfo | None, tz: ZoneInfo) -> tuple[str, datetime] | None:
     """The next thing the market does, for the panel's countdown.
 
-    ("close", today's close) during regular hours (early closes included);
-    otherwise ("open", the next regular open). None without session data.
+    ("close", the end of after-hours) while stocks trade, 21:00 the evening
+    before a trading day until 20:00 (earlier on early-close days);
+    otherwise ("open", the next 21:00 start). None without session data.
 
-        Mon 11:00 -> ("close", Mon 16:00)     panel: "CLOSES 42m" (last hour)
-        Mon 17:00 -> ("open",  Tue 9:30)      panel: "OPENS 16h"
-        Sat 12:00 -> ("open",  Mon 9:30)      panel: "OPENS MON"
+        Mon 11:00 -> ("close", Mon 20:00)     panel: "CLOSES 9h"
+        Mon 20:30 -> ("open",  Mon 21:00)     panel: "OPENS 30m"
+        Mon 22:00 -> ("close", Tue 20:00)     panel: "CLOSES 22h"
+        Sat 12:00 -> ("open",  Sun 21:00)     panel: "OPENS SUN"
     """
     if info is None:
         return None
     for s in info.sessions:
-        if s.open <= now < s.close:
-            return "close", s.close
-    upcoming = [s.open for s in info.sessions if s.open > now]
+        if trading_start(s, tz) <= now < s.close_ext:
+            return "close", s.close_ext
+    upcoming = [trading_start(s, tz) for s in info.sessions if trading_start(s, tz) > now]
     return ("open", min(upcoming)) if upcoming else None
 
 
 def overnight_active(now: datetime, info: SessionInfo | None, tz: ZoneInfo) -> bool:
-    """True during an overnight equity session (24/5 stock trading).
+    """True during an overnight equity session (21:00-04:00).
 
     It runs 21:00-04:00 local and belongs to the NEXT trading day, so it's
     active only if a session opens on that day: Sunday-Thursday nights
@@ -145,7 +157,7 @@ def departures(now: datetime, info: SessionInfo | None, tz: ZoneInfo, n: int = 3
     events = []
     for s in info.sessions:
         day = s.open.astimezone(tz).date()
-        events += [("OVERNIGHT", datetime.combine(day - timedelta(days=1), OVERNIGHT_START, tzinfo=tz)),
+        events += [("OVERNIGHT", trading_start(s, tz)),
                    ("PREMARKET", datetime.combine(day, OVERNIGHT_END, tzinfo=tz)),
                    ("OPEN", s.open), ("CLOSE", s.close), ("AH CLOSE", s.close_ext)]
     return sorted((e for e in events if e[1] > now), key=lambda e: e[1])[:n]

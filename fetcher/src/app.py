@@ -16,7 +16,7 @@ sources.py) and only runs when due. What each source fetches:
     source       what                                   how often (config.toml)
     -----------  -------------------------------------  -----------------------
     sessions     market open/close times                 [intervals] sessions
-    instruments  which symbols exist / trade 24/5        once a day
+    instruments  which symbols exist / trade 23/5        once a day
     rack         market hours: the next stock's quote    once per 6 s turn
     quotes       off hours: the strip's random picks     quotes_day / quotes_night
     account      account value (off hours only)          account / account_quiet
@@ -165,7 +165,7 @@ class Fetcher:
         st.test_label = eff_dt.astimezone(self.cfg.tz).strftime("%a %H:%M") if pretending else None
         # Clock + countdown: the ticker adds `offset` to its own clock, so both
         # follow the pretend time in test mode and tick between file writes.
-        event = market_event(eff_dt, info)
+        event = market_event(eff_dt, info, self.cfg.tz)
         st.event = (event[0], event[1].timestamp()) if event else None
         st.offset = round(eff_dt.timestamp() - now_dt.timestamp()) if pretending else 0.0
         st.big_move_pct = self.cfg.big_move_pct

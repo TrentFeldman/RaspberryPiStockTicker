@@ -1,4 +1,4 @@
-"""Tests for src/sessions.py: the market calendar, the countdown target and 24/5 nights."""
+"""Tests for src/sessions.py: the market calendar, the countdown target and 23/5 nights."""
 
 import unittest
 from datetime import datetime, timezone
@@ -71,34 +71,37 @@ class OvernightTests(unittest.TestCase):
 
 
 class MarketEventTests(unittest.TestCase):
-    """The countdown target: today's close while open, else the next open."""
+    """The countdown target: 20:00 while stocks trade (from 21:00 the evening before), else the next 21:00."""
     fri, mon, tue = session(2026, 9, 25), session(2026, 9, 28), session(2026, 9, 29)
 
     def event(self, now, *sessions):
-        return market_event(now, SessionInfo(list(sessions)))
+        return market_event(now, SessionInfo(list(sessions)), ET)
 
-    def test_premarket_counts_to_open(self):
-        self.assertEqual(self.event(et(2026, 9, 28, 8), self.fri, self.mon), ("open", et(2026, 9, 28, 9, 30)))
+    def test_trading_counts_to_the_pause(self):
+        for h in (8, 11, 17):  # pre-market, regular hours, after hours
+            self.assertEqual(self.event(et(2026, 9, 28, h), self.fri, self.mon, self.tue),
+                             ("close", et(2026, 9, 28, 20)))
 
-    def test_open_counts_to_close(self):
-        self.assertEqual(self.event(et(2026, 9, 28, 11), self.fri, self.mon, self.tue),
-                         ("close", et(2026, 9, 28, 16)))
+    def test_pause_counts_to_overnight(self):
+        self.assertEqual(self.event(et(2026, 9, 28, 20, 30), self.fri, self.mon, self.tue),
+                         ("open", et(2026, 9, 28, 21)))
+
+    def test_overnight_counts_to_next_pause(self):
+        self.assertEqual(self.event(et(2026, 9, 28, 22), self.mon, self.tue), ("close", et(2026, 9, 29, 20)))
+        self.assertEqual(self.event(et(2026, 9, 29, 2), self.mon, self.tue), ("close", et(2026, 9, 29, 20)))
 
     def test_early_close(self):
-        half = session(2026, 11, 27, close_h=13)  # day after Thanksgiving
-        self.assertEqual(self.event(et(2026, 11, 27, 12), half), ("close", et(2026, 11, 27, 13)))
-
-    def test_after_hours_counts_to_tomorrow(self):
-        self.assertEqual(self.event(et(2026, 9, 28, 17), self.fri, self.mon, self.tue),
-                         ("open", et(2026, 9, 29, 9, 30)))
+        half = session(2026, 11, 27, close_h=13, ext_h=17)  # day after Thanksgiving
+        self.assertEqual(self.event(et(2026, 11, 27, 12), half), ("close", et(2026, 11, 27, 17)))
 
     def test_weekend_and_holiday(self):
-        self.assertEqual(self.event(et(2026, 9, 26, 12), self.fri, self.mon), ("open", et(2026, 9, 28, 9, 30)))
+        self.assertEqual(self.event(et(2026, 9, 26, 12), self.fri, self.mon), ("open", et(2026, 9, 27, 21)))
         self.assertEqual(self.event(et(2026, 9, 26, 12), self.fri, self.tue),  # Monday holiday
-                         ("open", et(2026, 9, 29, 9, 30)))
+                         ("open", et(2026, 9, 28, 21)))
+        self.assertEqual(self.event(et(2026, 9, 25, 20, 30), self.fri, self.mon), ("open", et(2026, 9, 27, 21)))
 
     def test_no_data(self):
-        self.assertIsNone(market_event(et(2026, 9, 26, 12), None))
+        self.assertIsNone(market_event(et(2026, 9, 26, 12), None, ET))
         self.assertIsNone(self.event(et(2026, 9, 26, 12), self.fri))  # nothing upcoming known
 
 

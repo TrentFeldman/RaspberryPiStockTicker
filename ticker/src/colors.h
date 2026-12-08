@@ -25,7 +25,6 @@ inline const Color kDown(220, 0, 0);         // down today (red)
 inline const Color kGold(230, 170, 0);       // big movers, near the 52-week high
 inline const Color kCool(0, 150, 220);       // near the 52-week low
 inline const Color kTrack(35, 35, 35);       // the empty part of a range bar
-inline const Color kAmber(255, 120, 0);      // "CLOSES 42m" in the market's last hour
 inline const Color kTestBadge(200, 200, 0);  // the clock while test mode (pretend.sh) is on
 
 // Problems: STALE, "! AUTH ...", HALTED, NO DATA.

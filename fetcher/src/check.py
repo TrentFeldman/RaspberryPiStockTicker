@@ -4,7 +4,7 @@
     PASS  oauth token             access token issued
     PASS  account                 ****34
     PASS  sessions                mode now: market, overnight session off
-    PASS  symbols + 24/5          335/335 found, 218 trade overnight
+    PASS  symbols + 23/5          335/335 found, 218 trade overnight
     PASS  quotes (every symbol)   335/335 symbols
     PASS  balance + day change    value ok, change ok
     PASS  weather                 Ulaanbaatar: {mild}68F {sun}Sunny | {label}Humidity {value}52% | ...
@@ -98,6 +98,6 @@ def _check_tastytrade(f: Fetcher, cfg: Config, step) -> None:
         return "value ok, change ok" if f.account.value[1] is not None else "value ok, change unavailable"
 
     step("sessions", sessions)
-    step("symbols + 24/5", symbols)
+    step("symbols + 23/5", symbols)
     step("quotes (every symbol)", f.stocks.check_all)
     step("balance + day change", balance)

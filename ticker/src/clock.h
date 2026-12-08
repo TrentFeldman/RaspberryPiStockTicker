@@ -1,7 +1,7 @@
 // clock.h - the wall clock and the market countdown.
 //
 //   ClockText   "9:18"          12-hour time, no seconds
-//   EventText   "OPENS 1h12m"   time until the next open, or "CLOSES 42m"
+//   EventText   "OPENS 42m"     time until trading starts (21:00), or "CLOSES 3h12m" (20:00)
 //   CornerClock "TEST 9:18"     the clock as drawn in a screen corner (yellow in test mode)
 //
 // In test mode (pretend.sh) the fetcher writes `offset` = pretend minus real

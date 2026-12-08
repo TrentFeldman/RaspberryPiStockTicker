@@ -72,14 +72,14 @@ signal each other.
 | `credentials.py` | the **only** file that reads `tastytrade.conf` (secrets) |
 | `web.py` | every HTTP request (`http_json`, `http_text`), and `ApiError` |
 | `tastytrade.py` | logged-in tastytrade client: token refresh, 100-symbol batches |
-| `sessions.py` | market calendar: open/close times, the countdown target, 24/5 nights |
+| `sessions.py` | market calendar: open/close times, the countdown target, 23/5 nights |
 | `schedule.py` | which mode it is; brightness; moon phase |
 | `pretend.py` | test mode (`pretend.sh`) |
 | `quotes.py` | the `Quote` record; tastytrade price → quote |
 | `picking.py` | who may be picked when; the shuffled `Deck`; turn numbers |
 | `display_file.py` | writes `display.txt` |
 | `sources.py` | when each data source runs next; backoff after errors |
-| `stocks.py` | which symbols exist / trade 24/5; stock quotes |
+| `stocks.py` | which symbols exist / trade 23/5; stock quotes |
 | `weather.py` | weather for the strip (wttr.in) |
 | `account.py` | account value and day change |
 | `rotation.py` | what's on screen: next stock (market hours) or the strip |

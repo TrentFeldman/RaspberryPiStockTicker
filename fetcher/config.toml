@@ -23,7 +23,7 @@ timeout_sec = 15
 [symbols]
 # The pool the ticker picks from at random (no repeats until every eligible
 # symbol has been shown). Market hours: everything. Off hours: only
-# the stocks/ETFs that trade 24/5 (tastytrade says which, checked daily).
+# the stocks/ETFs that trade 23/5 (tastytrade says which, checked daily).
 # Weekends: none (the strip shows the weather). Order doesn't matter; duplicates are ignored.
 #
 # tastytrade symbology: class B shares use a slash (BRK/B). ETFs are
@@ -140,7 +140,7 @@ units = "F"            # "F" (Fahrenheit) or "C" (Celsius)
 timezone = "America/New_York"
 # Account value is shown from here until the regular open on trading days.
 premarket_start = "06:30"
-# Night: account + strip of weather (+ 24h stocks during an overnight session), dimmed.
+# Night: account + strip of weather (+ overnight stocks during an overnight session), dimmed.
 # Applies every day, weekends included.
 night_start = "20:00"
 night_end = "06:30"
@@ -175,7 +175,7 @@ sessions = 600
 weather = 1800         # wttr.in is a free hobby service: every 30 min is plenty
 heartbeat = 600
 auth_backoff = 1800
-instruments = 86400   # daily symbol check: which exist, which trade 24/5
+instruments = 86400   # daily symbol check: which exist, which trade 23/5
 # The cards' data, fetched only in the modes whose cards use it:
 board = 180            # every stock/ETF's change (4 requests): sector tiles, top movers
 book = 120             # positions: each holding's P&L today

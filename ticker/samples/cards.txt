@@ -6,7 +6,7 @@ updated 1
 mode weekend
 brightness 70
 status ok
-event open 1796653800
+event open 1796608800
 account 12345.67 98.76 0.80
 weather {mild}68F {cloud}Partly cloudy
 weather {label}Today {warm}72{label}/{cool}55F {rain}rain 30%

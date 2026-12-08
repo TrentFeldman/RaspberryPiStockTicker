@@ -23,15 +23,15 @@ g++ -O2 -std=c++17 -I"$RGB/include" -I"$HUB" -I"$HUB/ticker/src" \
 at() { date -d "$1" +%s; }
 S=$HUB/ticker/samples
 
-# Market hours, last hour of trading: four turns of the rotation.
-sed "s/^event .*/event close $(at '2026-12-07 16:00')/" "$S/market.txt" > "$TMP/market.txt"
-for i in 0 1 2 3; do  # odd turns 3.5 s in, so the clock shows instead of "CLOSES 42m"
-  "$TMP/sim" "$TMP/market.txt" "$TMP/market$i" "$(at '2026-12-07 15:18')" $(( i % 2 * 210 )) 1 1 "$i"
+# Market hours: four turns of the rotation.
+for i in 0 1 2 3; do
+  "$TMP/sim" "$S/market.txt" "$TMP/market$i" "$(at '2026-12-07 15:18')" 0 1 1 "$i"
 done
 magick -delay 200 +dither -loop 0 "$TMP"/market?-0000.ppm -layers OptimizeFrame "$HUB/docs/market.gif"
 
-# After hours: account on top, the strip scrolling (every 2nd frame = 30 fps).
-sed "s/^event .*/event open $(at '2026-12-08 09:30')/" "$S/after.txt" > "$TMP/after.txt"
+# After hours: account on top ("CLOSES" until the 20:00 pause), the strip
+# scrolling (every 2nd frame = 30 fps).
+sed "s/^event .*/event close $(at '2026-12-07 20:00')/" "$S/after.txt" > "$TMP/after.txt"
 "$TMP/sim" "$TMP/after.txt" "$TMP/after" "$(at '2026-12-07 17:05')" 150 240 2
 magick -delay 1x30 +dither -loop 0 "$TMP"/after-*.ppm -layers OptimizeFrame "$HUB/docs/after.gif"
 

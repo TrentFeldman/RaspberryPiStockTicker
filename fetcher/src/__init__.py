@@ -12,7 +12,7 @@ roughly in this order, simplest first:
     web.py            every HTTP request goes through http_json(); API errors
 
   Pure logic (no network: easy to test)
-    sessions.py       market calendar: when the market opens/closes, 24/5 nights
+    sessions.py       market calendar: when the market opens/closes, 23/5 nights
     schedule.py       which screen mode it is right now (market, after, sleep, ...)
     pretend.py        test mode: pretend it's another time (pretend.sh)
     quotes.py         the Quote record and how a tastytrade price becomes one

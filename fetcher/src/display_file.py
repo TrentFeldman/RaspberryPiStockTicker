@@ -67,7 +67,7 @@ class DisplayState:
     updated: float = 0.0             # epoch of last successful tastytrade quote refresh
     account: tuple[float, float | None, float | None] | None = None  # value, change $, change %
     quotes: list[Quote] = field(default_factory=list)
-    overnight_session: bool = False  # 24/5 stocks are trading right now
+    overnight_session: bool = False  # 23/5 stocks are trading right now
     moon: float = 0.0                # moon phase, for the sleep screen
     test_label: str | None = None    # set while pretend/test mode is active ("Mon 10:00")
     rotate: float = 0.0              # seconds per stock turn (tells the ticker)

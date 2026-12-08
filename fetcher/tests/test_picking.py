@@ -9,9 +9,9 @@ from src.picking import Deck, eligible, next_turn
 
 class EligibilityTests(unittest.TestCase):
     def test_rules(self):
-        e = eligible  # (trades 24/5, mode, overnight session running)
+        e = eligible  # (trades 23/5, mode, overnight session running)
         self.assertTrue(e(False, "market", False))    # market hours: any stock
-        self.assertTrue(e(True, "after", False))      # after hours: 24/5 stocks...
+        self.assertTrue(e(True, "after", False))      # after hours: 23/5 stocks...
         self.assertFalse(e(False, "after", False))    # ...only
         self.assertTrue(e(True, "pre", False))
         self.assertTrue(e(True, "overnight", True))

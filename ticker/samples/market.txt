@@ -1,6 +1,6 @@
 # SAMPLE - market hours: one stock at a time, full screen, with stats.
 # NVDA is a big mover (+6.2%, big=1): gold frame and "BIG MOVE".
-# The clock shows bottom right (the "event" is far off, so no CLOSES countdown).
+# The clock shows bottom right.
 # Run: ./ticker/ticker --display=ticker/samples/market.txt --stale-after=0
 updated 1
 mode market

@@ -3,7 +3,7 @@
 #
 #   ./pretend.sh "mon 10:00"          market hours (full-screen stock stats)
 #   ./pretend.sh "mon 17:00"          after hours (account + everything)
-#   ./pretend.sh "mon 21:00"          overnight: account + 24h stocks + weather, dimmed
+#   ./pretend.sh "mon 21:00"          overnight: account + overnight stocks + weather, dimmed
 #   ./pretend.sh "fri 21:00"          overnight, no stock session: weather only
 #   ./pretend.sh "sat 12:00"          weekend: account + weather
 #   ./pretend.sh "mon 23:30"          sleep (night sky)

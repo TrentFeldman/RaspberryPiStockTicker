@@ -11,7 +11,6 @@
 // Extras:
 //   big mover (big=1)      marching gold lights around the panel + "BIG MOVE" left of the change
 //   near the 52-week high  the 52W row turns gold ("52W HI"); near the low, blue ("52W LO")
-//   last hour of trading   the clock alternates with amber "CLOSES 42m"
 //   halted                 "HALTED" in red on the bottom line
 //   a problem              red health text replaces the bottom line's left side
 #pragma once
@@ -82,16 +81,14 @@ inline void DrawChangeLine(Canvas *c, const Fonts &f, const Quote &q, int top, b
 
 // Bottom row (top at `top`). Left: health text if there's a problem, else
 // HALTED, else "OPEN 336.20  GAP +0.4%".
-// Right: the clock, alternating with amber "CLOSES 42m" in the last hour.
+// Right: the clock. (No market countdown here: 23/5 trading goes on past the
+// 16:00 close, so the account screens show it instead.)
 inline void DrawStockBottomLine(Canvas *c, const Fonts &f, const Quote &q, const std::string &health,
-                                const Display &d, bool alt_phase, int top) {
+                                const Display &d, int top) {
   const int W = c->width();
   const int base = top + f.small->baseline();
-  const time_t now = EffNow(d);
   Color right_col;
-  std::string right = CornerClock(d, now, &right_col);
-  if (d.event_kind == "close" && d.event_at - now <= 3600 && alt_phase && !EventText(d, now).empty())
-    right = EventText(d, now), right_col = kAmber;
+  std::string right = CornerClock(d, EffNow(d), &right_col);
   const int room = W - 2 - TextWidth(*f.small, right) - 4 - 2;  // width available left of it
   if (!health.empty()) {
     DrawText(c, *f.small, 2, base, kAlert, health.c_str());
@@ -143,16 +140,15 @@ inline void DrawStockRanges(Canvas *c, const Fonts &f, const Quote &q, int free_
 }
 
 // The whole market-hours screen for quote `q` (see the picture at the top).
-// `health` is "" or a problem to show; `alt_phase` flips every 3 s; `secs`
-// drives the big-mover lights.
+// `health` is "" or a problem to show; `secs` drives the big-mover lights.
 inline void DrawStockFull(Canvas *c, const Fonts &f, const Quote &q, const std::string &health,
-                          const Display &d, bool alt_phase, double secs) {
+                          const Display &d, double secs) {
   const bool big = q.Get("big") > 0;
   if (big) DrawBigMoveFrame(c, secs);
   DrawSymbolAndPrice(c, f, q);
   const int change_top = 1 + f.big->height() + 1;
   DrawChangeLine(c, f, q, change_top, big);
   const int bottom_top = c->height() - f.small->height();
-  DrawStockBottomLine(c, f, q, health, d, alt_phase, bottom_top);
+  DrawStockBottomLine(c, f, q, health, d, bottom_top);
   DrawStockRanges(c, f, q, change_top + f.mid->height() + 1, bottom_top);
 }
