@@ -35,8 +35,9 @@ sed "s/^event .*/event close $(at '2026-12-07 20:00')/" "$S/after.txt" > "$TMP/a
 "$TMP/sim" "$TMP/after.txt" "$TMP/after" "$(at '2026-12-07 17:05')" 150 240 2
 magick -delay 1x30 +dither -loop 0 "$TMP"/after-*.ppm -layers OptimizeFrame "$HUB/docs/after.gif"
 
-# Sleep: twinkling stars, the moon, and the first shooting star (20 s in), at 15 fps.
-"$TMP/sim" "$S/sleep.txt" "$TMP/sleep" "$(at '2026-12-07 23:40')" 1140 60 4
+# Sleep: the night scene up at 00:25 (Night Coast; they change every 15 min),
+# one full turn of the lighthouse beam, at 15 fps.
+"$TMP/sim" "$S/sleep.txt" "$TMP/sleep" "$(at '2026-12-08 00:25')" 60 120 4
 magick -delay 1x15 +dither -loop 0 "$TMP"/sleep-*.ppm -layers OptimizeFrame "$HUB/docs/sleep.gif"
 
 # Cards: every card in samples/cards.txt, 2 s each (Life a few seconds in).

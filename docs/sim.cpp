@@ -83,7 +83,7 @@ int main(int argc, char **argv) {
   if (!ResolveFonts(LoadFontChoice(), &cache, &f)) return 1;
   MemCanvas c(128, 64);
   const Layout layout = Layout::For(f, c.height());
-  Animation anim{StripScroller(c.width(), 2), ShootingStar()};  // 30 px/s at 60 fps, as on the Pi
+  Animation anim{StripScroller(c.width(), 2)};  // 30 px/s at 60 fps, as on the Pi
   FrameInfo fr;
   fr.loaded = true;
   fr.featured = argc > 7 ? atoi(argv[7]) : 0;

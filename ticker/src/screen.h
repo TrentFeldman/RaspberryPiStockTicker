@@ -1,7 +1,7 @@
 // screen.h - which screen to draw right now.
 //
 //   display.txt unreadable ............................ NO DATA + the reason
-//   mode sleep ........................................ night sky (night_sky.h)
+//   mode sleep ........................................ a night scene (night_sky.h)
 //   no quotes and no account yet ...................... NO DATA + health / "fetcher starting?"
 //   a card's time (cards.h CardAt) .................... that card, full screen
 //   market hours (not an account mode) with quotes ... one stock, full screen (screen_stock.h)
@@ -65,7 +65,7 @@ struct Slide {
 // Things that move across frames and remember where they were.
 struct Animation {
   StripScroller strip;
-  ShootingStar shooting_star;
+  NightScenes night;
   CardState cards;
   Slide slide;
 };
@@ -111,7 +111,7 @@ inline void DrawPick(Canvas *c, const Fonts &f, const Layout &layout, const Disp
       else DrawNoData(c, f, fr.health.empty() ? "no quotes yet (fetcher starting?)" : fr.health);
       break;
     case Pick::kSleep:
-      DrawNightSky(c, d, fr.secs, &anim->shooting_star);
+      DrawNightSky(c, d, fr.secs, fr.epoch ? fr.epoch : time(nullptr), &anim->night);
       break;
     case Pick::kStock:
       DrawStockFull(c, f, p.quote, fr.health, d, fr.secs);

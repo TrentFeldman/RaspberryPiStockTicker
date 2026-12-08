@@ -15,7 +15,7 @@ CXXFLAGS = -O2 -std=c++17 -Wall -I$(RGB_DIR)/include -DFONT_DIR='"$(RGB_DIR)/fon
 LDLIBS = $(RGB_DIR)/lib/librgbmatrix.a -lrt -lm -lpthread -ldl
 
 # The ticker is one program: main.cpp includes all of its headers.
-TICKER_SRC = ticker/src/main.cpp $(wildcard ticker/src/*.h)
+TICKER_SRC = ticker/src/main.cpp $(wildcard ticker/src/*.h) $(wildcard ticker/src/scenes/*.h)
 
 all: white_screen calibrate ticker/ticker
 

@@ -98,7 +98,8 @@ signal each other.
 | `screen_stock.h` | market hours: one stock, full screen |
 | `screen_account.h` | the account value (outside market hours) |
 | `strip.h` | the scrolling strip |
-| `night_sky.h` | the sleep screen |
+| `night_sky.h` | the sleep screen: which night scene, every 15 min |
+| `scenes/` | the night scenes (ported from ascii.rest): `scene.h` has the shared maths and the shrink to 128x64; one file per scene |
 | `cards.h` | the cards (full-screen extras), and which one is up |
 | `ambient.h` | Game of Life and the ISS map |
 | `world_map.h` | the ISS card's land mask (baked from Natural Earth) |
@@ -133,7 +134,8 @@ keyboard input for `calibrate`.
 | Strip speed | `ticker --scroll-speed=` (pixels per second, default 30) |
 | Weather place or units | `config.toml` `[weather]`; what it says and which colour name each piece gets: `fetcher/src/weather.py` |
 | Weather colours | `ticker/src/colors.h` `WeatherColor` |
-| Night sky | `ticker/src/night_sky.h` |
+| Night scenes: which ones, how long each | `ticker/src/night_sky.h` (`kSceneMinutes`, `Make()`) |
+| A night scene itself | `ticker/src/scenes/<name>.h` |
 | Which cards show when, and for how long | `fetcher/src/cards.py` `CARDS`, `timing()` |
 | A card's look | `ticker/src/cards.h` (data: `extras.py` / `public.py` / `weather.py card_lines()`) |
 | A new card | data + its display line (`cards.py` `_lines()`), parse it (`display_file.h` `ParseCardLine`), draw it (`cards.h` `DrawCard`) |
