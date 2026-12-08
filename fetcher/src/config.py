@@ -17,14 +17,16 @@ Where each setting lives in config.toml:
     [intervals]  seconds between refreshes of each data source
     [display]    brightness_day/night/sleep, big_move_pct
     [pretend]    max_minutes
+    [countdowns] your own dates for the departures board (countdowns.py)
 """
 
 from __future__ import annotations
 
 import os
+import re
 import tomllib
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from datetime import time as dtime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -76,6 +78,8 @@ class Config:
     big_move_pct: float           # |change %| at or above this: highlighted, and shown more often
     # [pretend]
     pretend_max_minutes: float    # test mode switches itself off after this
+    # [countdowns]: (NAME, "once" | "yearly" | "monthly", date | (month, day) | days (0 = last), time)
+    countdowns: list[tuple[str, str, object, dtime]]
 
     @property
     def equities(self) -> list[str]:
@@ -86,6 +90,28 @@ class Config:
 def _parse_hhmm(value: str) -> dtime:
     """ "06:30" -> 06:30 (a clock time)."""
     return datetime.strptime(value, "%H:%M").time()
+
+
+def _parse_countdown(path: Path, name: str, spec: str) -> tuple[str, str, object, dtime]:
+    """[countdowns] NAME = "06-12" | "2027-03-02" | "15, last", each with an optional " HH:MM"."""
+    try:
+        if not re.fullmatch(r"[A-Z0-9 ]{1,9}", name.upper()):
+            raise ValueError("the name must be 1-9 letters, digits or spaces")
+        when, hhmm = re.fullmatch(r"(.+?)(?:\s+(\d{1,2}:\d{2}))?", str(spec).strip()).groups()
+        t = _parse_hhmm(hhmm) if hhmm else dtime()
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", when):
+            return name.upper(), "once", date.fromisoformat(when), t
+        if re.fullmatch(r"\d{2}-\d{2}", when):
+            month, day = map(int, when.split("-"))
+            date(2000, month, day)  # a real date? (2000: a leap year)
+            return name.upper(), "yearly", (month, day), t
+        days = tuple(0 if d.strip().lower() == "last" else int(d) for d in when.split(","))
+        if not all(0 <= d <= 31 for d in days):
+            raise ValueError("days of the month are 1-31 or last")
+        return name.upper(), "monthly", days, t
+    except (ValueError, AttributeError) as e:
+        raise SystemExit(f'config {path}: [countdowns] {name} = "{spec}": {e} '
+                         '(try "06-12", "2027-03-02", "15, last", with " HH:MM" if you like)') from None
 
 
 def load_config(path: Path) -> Config:
@@ -134,6 +160,7 @@ def load_config(path: Path) -> Config:
             brightness_sleep=int(disp["brightness_sleep"]),
             big_move_pct=float(disp["big_move_pct"]),
             pretend_max_minutes=float(raw["pretend"]["max_minutes"]),
+            countdowns=[_parse_countdown(path, name, when) for name, when in raw["countdowns"].items()],
         )
     except KeyError as e:
         raise SystemExit(f"config {path}: missing setting {e}") from None

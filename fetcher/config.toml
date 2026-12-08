@@ -194,6 +194,18 @@ brightness_sleep = 20
 # and "BIG MOVE", and come up once more within a few minutes.
 big_move_pct = 5
 
+[countdowns]
+# Your own countdowns on the departures board: NAME = "when". NAME: up to 9
+# letters, digits or spaces (in quotes if it has a space: "MY BDAY" = ...).
+#   "06-12"         every year (June 12)
+#   "2027-03-02"    once
+#   "15, last"      every month: the 15th and the last day (one that falls
+#                   on a weekend moves back to the Friday, like a payday)
+# Add " HH:MM" for a time of day (otherwise midnight): "2027-03-02 08:15".
+# BIRTHDAY = "06-12"
+# PAYDAY = "15, last"
+# VACATION = "2027-03-02 08:15"
+
 [pretend]
 # Test mode switches itself off after this long, so the wall display can't
 # get stuck showing a fake time.

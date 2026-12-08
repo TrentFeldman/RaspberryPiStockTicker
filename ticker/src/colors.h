@@ -3,7 +3,8 @@
 // Values are (red, green, blue), 0-255 each. The panel's overall brightness
 // (display.txt "brightness") scales everything, so these are relative levels.
 // Very dim colours (below ~25) round off one channel at a time on this
-// panel; see SetWarm() in night_sky.h for what that did to the stars.
+// panel (a fading warm star turned red before going dark), so keep dim
+// colours neutral.
 #pragma once
 
 #include <map>
@@ -30,9 +31,9 @@ inline const Color kTestBadge(200, 200, 0);  // the clock while test mode (prete
 // Problems: STALE, "! AUTH ...", HALTED, NO DATA.
 inline const Color kAlert(255, 40, 0);
 
-// Night sky (sleep screen). Stars and the shooting star are drawn with
-// SetWarm() in night_sky.h instead of fixed colours, so they fade cleanly.
-inline const Color kMoonLit(210, 175, 120);  // the lit part of the moon (craters are 72% of this)
+// Sleep screen markers (the night scenes bring their own colours: scenes/),
+// and the crescent moon of the weather card at night.
+inline const Color kMoonLit(210, 175, 120);  // the crescent moon icon (cards.h)
 inline const Color kSleepError(60, 0, 0);    // one dim pixel, bottom-left: the fetcher reports a problem
 inline const Color kSleepTest(50, 50, 0);    // one dim pixel, bottom-right: test mode is on
 

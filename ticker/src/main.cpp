@@ -106,7 +106,7 @@ int main(int argc, char **argv) {
   const auto start = Clock::now();
   auto last_check = start;
   const int frames_per_px = opt.scroll_speed > 0 ? std::max(1, (int)std::lround(kRefreshHz / opt.scroll_speed)) : 0;
-  Animation anim{StripScroller(W, frames_per_px), ShootingStar()};
+  Animation anim{StripScroller(W, frames_per_px)};
   long frame_no = 0;
 
   // 3. The frame loop.

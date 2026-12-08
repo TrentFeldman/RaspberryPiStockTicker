@@ -76,14 +76,13 @@ int main(int argc, char **argv) {
     return 1;
   }
   const int first = atoi(argv[4]), count = atoi(argv[5]), step = atoi(argv[6]);
-  d.offset = atoll(argv[3]) - time(nullptr);  // the panel clock follows `offset` (as in test mode)
 
   FontCache cache;
   Fonts f;
   if (!ResolveFonts(LoadFontChoice(), &cache, &f)) return 1;
   MemCanvas c(128, 64);
   const Layout layout = Layout::For(f, c.height());
-  Animation anim{StripScroller(c.width(), 2), ShootingStar()};  // 30 px/s at 60 fps, as on the Pi
+  Animation anim{StripScroller(c.width(), 2)};  // 30 px/s at 60 fps, as on the Pi
   FrameInfo fr;
   fr.loaded = true;
   fr.featured = argc > 7 ? atoi(argv[7]) : 0;
@@ -93,7 +92,8 @@ int main(int argc, char **argv) {
     fr.alt_phase = static_cast<long>(fr.secs / 3) % 2 == 0;
     fr.health = HealthText(d, true, time(nullptr), 0, fr.alt_phase);
     fr.frame = i;
-    fr.epoch = atoll(argv[3]) + i / 60;  // cards follow the CLOCK argument
+    fr.epoch = atoll(argv[3]) + i / 60;  // cards follow the CLOCK argument...
+    d.offset = fr.epoch - time(nullptr);  // ...and so does the panel clock (via `offset`, as in test mode)
     c.Clear();
     DrawScreen(&c, f, layout, d, fr, &anim);
     if (i < first || (i - first) % step) continue;

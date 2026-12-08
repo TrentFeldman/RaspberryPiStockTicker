@@ -92,7 +92,7 @@ class CardsTests(unittest.TestCase):
         now = time.time()
         names, lines = cards.build(f, "weekend", now, et(2026, 12, 5, 12))
         self.assertEqual(names, ["life", "departures"])  # nothing fetched yet: no data cards
-        self.assertTrue(lines[0].startswith("departures OVERNIGHT:"))
+        self.assertTrue(lines[0].startswith("departures ") and " OVERNIGHT:" in lines[0])
         f.futures.rows, f.futures.at = [("S&P", 7366.75, -0.07)], now
         f.vol.value, f.vol.at = (17.4, 1.0, 23.0, 14.8, 12.1), now - 3600  # stale (and not a weekend card)
         names, lines = cards.build(f, "weekend", now, et(2026, 12, 5, 12))

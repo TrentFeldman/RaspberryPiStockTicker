@@ -105,7 +105,7 @@ struct Display {
   std::string week_monday;            // "2026-12-07"
   std::vector<std::vector<std::string>> week;      // Mon..Fri: "NAME:a" / ":p" / ":$"
   std::vector<std::vector<std::string>> futures;   // {label, price, change %}
-  std::vector<std::pair<std::string, long long>> departures;  // label ("_" = space), epoch
+  std::vector<std::pair<std::string, long long>> departures;  // label ("_" = space), epoch (0: a joke)
   std::vector<double> curve;          // 11 yields today, then 11 the day before
   std::string wx_unit, wx_desc;
   int wx_temp = 0;                    // the temperature now...

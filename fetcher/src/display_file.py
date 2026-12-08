@@ -34,7 +34,8 @@ the data of each listed card, one line or more each:
                                                   name:a (before the open) / :p (after the
                                                   close) / :$ (holding goes ex-dividend), or "-"
     futures S&P:7366.75:-0.07 NDQ:...             label:price:change %
-    departures OVERNIGHT:1796605200 PREMARKET:... label:epoch, the next session changes ("_" = space)
+    departures OVERNIGHT:1796605200 ... DOOMSDAY:0  label:epoch countdowns, soonest first ("_" = space;
+                                                  epoch 0: a joke, the board makes up the time)
     curve 4.29 ... 5.42 4.30 ... 5.44             Treasury yields 1M..30Y: today's 11, then the day before's
     wxnow F 68:mild partly 72:warm 55:cool 30 Partly cloudy
     wxday Sat partly 72:warm 55:cool 30           see weather.py card_lines()

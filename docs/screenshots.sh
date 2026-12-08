@@ -35,14 +35,14 @@ sed "s/^event .*/event close $(at '2026-12-07 20:00')/" "$S/after.txt" > "$TMP/a
 "$TMP/sim" "$TMP/after.txt" "$TMP/after" "$(at '2026-12-07 17:05')" 150 240 2
 magick -delay 1x30 +dither -loop 0 "$TMP"/after-*.ppm -layers OptimizeFrame "$HUB/docs/after.gif"
 
-# Sleep: twinkling stars, the moon, and the first shooting star (20 s in), at 15 fps.
-"$TMP/sim" "$S/sleep.txt" "$TMP/sleep" "$(at '2026-12-07 23:40')" 1140 60 4
-magick -delay 1x15 +dither -loop 0 "$TMP"/sleep-*.ppm -layers OptimizeFrame "$HUB/docs/sleep.gif"
+# Sleep: the night scene of the moment (23:20: Night Coast's lighthouse), 4 s at 15 fps.
+"$TMP/sim" "$S/sleep.txt" "$TMP/sleep" "$(at '2026-12-07 23:20')" 0 60 4
+magick -delay 1x15 +dither -loop 0 "$TMP"/sleep-*.ppm -fuzz 3% -layers Optimize "$HUB/docs/sleep.gif"  # fuzz: 5 MB -> 0.6 MB
 
-# Cards: every card in samples/cards.txt, 2 s each (Life a few seconds in).
+# Cards: every card in samples/cards.txt, 2 s each (Life and the departures board a few seconds in).
 for card in $(sed -n 's/^cards [0-9]* [0-9]* //p' "$S/cards.txt"); do
-  sed "s/^cards .*/cards 10 10 $card/" "$S/cards.txt" > "$TMP/card.txt"
-  case $card in life) first=200 ;; *) first=60 ;; esac
+  sed "s/^cards .*/cards 60 60 $card/" "$S/cards.txt" > "$TMP/card.txt"  # long, so the board doesn't swap rows yet
+  case $card in life) first=200 ;; departures) first=200 ;; *) first=60 ;; esac  # once the flaps settle
   "$TMP/sim" "$TMP/card.txt" "$TMP/card-$card" "$(at '2026-12-06 15:18')" $first 1 1
   frames+=("$TMP/card-$card-0000.ppm")
 done

@@ -2,7 +2,7 @@
 
 A 128×64 HUB75 RGB LED panel on a Raspberry Pi 4. During market hours it shows live stock and ETF
 quotes, one full screen at a time. Outside them it shows your tastytrade account value, with a
-scrolling strip of overnight-tradable stocks and the weather. At night it shows a night sky.
+scrolling strip of overnight-tradable stocks and the weather. At night it shows a moving night scene.
 
 Two programs share one text file:
 
@@ -16,7 +16,7 @@ Either one can be restarted without the other. [CODE_GUIDE.md](CODE_GUIDE.md) is
 
 ![After hours: the account value on top, a scrolling strip of overnight stocks and the weather below](docs/after.gif)
 
-![Night: twinkling stars, the moon at its real phase, the odd shooting star](docs/sleep.gif)
+![Night: four moving scenes take turns, here the lighthouse on Night Coast](docs/sleep.gif)
 
 ![Cards: weather, forecast, daylight, Game of Life, the week ahead, futures, the ISS, departures, the yield curve, a chart, sector heatmap, top movers, today's book, the VIX dial, earnings](docs/cards.gif)
 
@@ -53,7 +53,7 @@ over the weekend.
 | `pre` / `after` | 06:30 → open, close → 20:00 | account value, plus a strip of overnight stocks and weather |
 | `weekend` | weekends and holidays, 06:30–20:00 | account value, plus a weather strip |
 | `overnight` | 20:00–23:00 | account value, plus a weather strip (and overnight stocks while an overnight session runs); dimmed |
-| `sleep` | 23:00–06:30 | night sky: twinkling stars, the moon at its real phase, shooting stars |
+| `sleep` | 23:00–06:30 | a moving night scene, a new one every 15 min: aurora over a fjord, a lighthouse, the milky way over dunes, Mumbai's Marine Drive |
 
 - **Cards:** full-screen extras take turns with the usual screen. Market hours: 4 stocks (24 s),
   then a card for 12 s. Other modes: the account and strip for 30 s, then a card for 15 s
@@ -67,6 +67,14 @@ over the weekend.
   | `after` | chart of the day, today's book, top movers, sector heatmap, earnings, weather, departures, yield curve |
   | `overnight` | futures, weather, departures, 3-day forecast, ISS, the week ahead, yield curve |
   | `weekend` | weather, forecast, daylight arc (sunrise to sunset), Game of Life, the week ahead, futures, ISS, departures, yield curve |
+- **Departures board:** split-flap countdowns, about 40 of them: the session changes; OPEX, VIX
+  expiry, the ES roll, month and quarter end, market holidays and half days (NYSE calendar
+  worked out in `countdowns.py`); FOMC, CPI, jobs and GDP days (typed in: add next year's each
+  December); earnings (holdings, and the watchlist's biggest) and ex-dividend dates; sunrise,
+  sunset, full moon, solstice, equinox, DST, holidays, the Super Bowl, the election, Y2K38; lunch
+  and the panel's own bedtime; and three jokes: DOOMSDAY, RETIRE and MARGIN. Three rows load in,
+  then one flips to the next every quarter of the card's time, top row first. Your own dates
+  (birthday, payday, ...): `[countdowns]` in `fetcher/config.toml`.
 - **Slides:** each new stock, card or account screen slides in from the right.
 - **Random picks:** stocks are dealt from a shuffled deck, so none repeats until all have been shown.
 - **Big movers:** a stock that moved ≥ `big_move_pct` gets marching gold lights round the panel and one extra turn.
@@ -125,6 +133,9 @@ Restart `hub75-fetcher` after editing it.
 
 Fonts are BDF files, set per role (big, mid, small, strip) in `fonts.conf`. The layout adapts to the
 font sizes. The bundled fonts are in `fonts/`, with their licences.
+
+The night scenes are ported from [ascii.rest](https://ascii.rest) (MIT, by bas3line): the same
+procedural colour, drawn as pixels instead of text. Their licence is in `ticker/src/scenes/`.
 
 ## API usage
 

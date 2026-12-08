@@ -21,9 +21,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from .countdowns import countdowns
 from .extras import CHART_INDEXES
 from .quotes import display_name
-from .sessions import departures
 
 CARDS = {
     "market": ("chart", "heatmap", "movers", "book", "vol", "earnings", "curve"),
@@ -102,9 +102,8 @@ def _lines(f, card: str, mode: str, now: float, eff_dt: datetime) -> list[str] |
     if card == "futures":
         return f.futures.lines() if f.futures.rows and _fresh(f, "futures", f.futures.at, now) else None
     if card == "departures":
-        info = f.session_eff if f.pretending else f.session_info
-        deps = departures(eff_dt, info, cfg.tz)
-        return ["departures " + " ".join(f"{n.replace(' ', '_')}:{t.timestamp():.0f}" for n, t in deps)] if deps else None
+        deps = countdowns(f, eff_dt)
+        return ["departures " + " ".join(f"{n.replace(' ', '_')}:{t}" for n, t in deps)]
     if card in ("weather", "forecast", "daylight"):
         if not f.weather.current(now) or not f.weather.card:
             return None

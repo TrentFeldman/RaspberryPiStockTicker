@@ -8,7 +8,7 @@
 //
 // The cards, each drawn from its own display.txt line(s):
 //
-//   departures  the next three session changes, split-flap style
+//   departures  countdowns (fetcher/src/countdowns.py), split-flap style
 //   book        each holding's gain or loss today, as bars
 //   chart       one symbol's day so far (the fetcher picks which)
 //   vol         VIX on a dial; SPY's IV rank, IV30, HV30 either side
@@ -27,8 +27,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <ctime>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "ambient.h"
@@ -168,47 +171,215 @@ inline bool IsNight(const Display &d, time_t now) {
 
 inline const Color kFlapInk(255, 170, 20), kFlapTile(26, 24, 20);
 
-// Split-flap text: each character on its own dark tile with a split line.
-// For the first moments on screen the flaps spin, settling left to right.
-inline void FlapText(Canvas *c, const Font &font, int x, int top, const std::string &s, double age, int seed) {
-  const int cw = 6, h = font.height();
-  for (size_t i = 0; i < s.size(); ++i) {
-    const int tx = x + i * cw;
-    FillRect(c, tx, top, tx + cw - 2, top + h - 1, kFlapTile);
-    DrawLine(c, tx, top + h / 2, tx + cw - 2, top + h / 2, Color(0, 0, 0));  // the split, behind the glyph
-    char ch[2] = {s[i], 0};
-    if (age < 0.25 + 0.06 * i + 0.05 * seed && s[i] != ' ')
-      ch[0] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"[Hash((uint32_t)(age * 20) * 31 + i * 7 + seed) % 36];
-    DrawText(c, font, tx, top + font.baseline(), kFlapInk, ch);
+// Passes on only the pixels in rows [y0, y1): draws half a flap.
+class RowClip : public Canvas {
+ public:
+  RowClip(Canvas *target, int y0, int y1) : t_(target), y0_(y0), y1_(y1) {}
+  int width() const override { return t_->width(); }
+  int height() const override { return t_->height(); }
+  void SetPixel(int x, int y, uint8_t r, uint8_t g, uint8_t b) override {
+    if (y >= y0_ && y < y1_) t_->SetPixel(x, y, r, g, b);
   }
-}
+  void Clear() override {}
+  void Fill(uint8_t, uint8_t, uint8_t) override {}
 
-// "42M", "1H05", "17H", "2D".
+ private:
+  Canvas *t_;
+  int y0_, y1_;
+};
+
+// A split-flap board, like a station's: each tile has a drum of characters
+// and only ever flips forward, one character at a time, until it shows its
+// target. A new board starts blank and fills in; when a text changes (the
+// countdown every minute, a departure leaving), just those tiles flip on.
+class FlapBoard {
+ public:
+  static constexpr const char *kDrum = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:?";
+  static constexpr double kFlipSec = 0.06;  // per character: a full turn of the drum is ~2.3 s
+
+  // Once per frame, before Text(). `age` 0 (sliding in, or the first frame)
+  // clears the board: the flipping starts once it's in place.
+  void Begin(double secs, double age) {
+    if (age == 0) tiles_.clear();
+    now_ = secs;
+  }
+
+  // `s` on tiles from (x, top), one per character, 6 px apart.
+  void Text(Canvas *c, const Font &font, int x, int top, const std::string &s) {
+    const int cw = 6, h = font.height(), n = (int)strlen(kDrum);
+    for (size_t i = 0; i < s.size(); ++i) {
+      const int tx = x + (int)i * cw;
+      FillRect(c, tx, top, tx + cw - 2, top + h - 1, kFlapTile);
+      DrawLine(c, tx, top + h / 2, tx + cw - 2, top + h / 2, Color(0, 0, 0));  // the split, behind the glyph
+      const char *at = s[i] ? strchr(kDrum, s[i]) : nullptr;
+      if (!at) {  // not on the drum: just print it
+        Glyph(c, font, tx, top, s[i]);
+        continue;
+      }
+      Tile &t = tiles_[{tx, top}];
+      const int target = (int)(at - kDrum);
+      if (t.target != target) {  // (a new tile has target -1: it starts blank)
+        t.from = t.target < 0 ? 0 : Shown(t, n);
+        t.target = target;
+        t.start = now_ + (Hash(tx * 131 + top) % 100) / 400.0;  // up to 0.25 s apart: not all in step
+      }
+      const double run = std::max(0.0, (now_ - t.start) / kFlipSec);
+      const int shown = Shown(t, n);
+      if (shown != t.target && run - (int)run > 0.6) {  // a flap falling: the next character's top, this one's bottom
+        RowClip upper(c, top, top + h / 2), lower(c, top + h / 2, top + h);
+        Glyph(&upper, font, tx, top, kDrum[(shown + 1) % n]);
+        Glyph(&lower, font, tx, top, kDrum[shown]);
+      } else {
+        Glyph(c, font, tx, top, kDrum[shown]);
+      }
+    }
+  }
+
+ private:
+  struct Tile {
+    int from = 0, target = -1;  // drum positions
+    double start = 0;           // secs when it began flipping from `from`
+  };
+  int Shown(const Tile &t, int n) const {
+    const int steps = (int)std::max(0.0, (now_ - t.start) / kFlipSec);
+    return (t.from + std::min(steps, (t.target - t.from + n) % n)) % n;
+  }
+  static void Glyph(Canvas *c, const Font &font, int x, int top, char ch) {
+    const char s[2] = {ch, 0};
+    DrawText(c, font, x, top + font.baseline(), kFlapInk, s);
+  }
+  std::map<std::pair<int, int>, Tile> tiles_;  // by position on the panel
+  double now_ = 0;
+};
+
+// "42M", "1H05", "17H", "2D", "11Y".
 inline std::string DepartIn(long long s) {
+  if (s >= 1000LL * 86400) return std::to_string(s / (365LL * 86400)) + "Y";
   if (s < 3600) return std::to_string(std::max(1LL, s / 60)) + "M";
   if (s < 10 * 3600) return Format("%.0fH", (double)(s / 3600)) + Format("%02.0f", (double)(s % 3600 / 60));
   if (s < 24 * 3600) return std::to_string(s / 3600) + "H";
   return std::to_string(s / 86400) + "D";
 }
 
-inline void DrawDepartures(Canvas *c, const Fonts &f, const Display &d, double age) {
+// "9:00P" within a day, else the date: "DEC 18"; a year or more away: "2038".
+inline std::string DepartAt(long long t, time_t now) {
+  if (t - now >= 365LL * 86400) return TimeText("%Y", t);
+  if (t - now >= 24 * 3600) return Upper(TimeText("%b %e", t));
+  std::string at = TimeText("%I:%M", t);
+  if (at[0] == '0') at.erase(0, 1);
+  return at + TimeText("%p", t)[0];
+}
+
+// DOOMSDAY's time left: lurches towards zero by random amounts every 3 s, and
+// always starts over, days away again, before it gets there.
+inline long long DoomIn(double secs) {
+  const long beat = (long)(secs / 3), run = beat / 6;
+  long long left = 3600 + Hash((uint32_t)run * 2 + 1) % (9 * 86400);
+  for (long i = run * 6; i < beat; ++i) left = left * (25 + Hash((uint32_t)i * 2) % 50) / 100;
+  return std::max(60LL, left);
+}
+
+// The jokes (epoch 0 in display.txt): their AT and time left, made up here.
+//   DOOMSDAY  "??:??", lurching towards zero (DoomIn)
+//   MARGIN    a margin call, "SOON": 4M, 3M, 2M, 1M... and back to 4M
+//   RETIRE    a year further away every time it comes round (`seen`)
+inline std::pair<std::string, long long> Joke(const std::string &name, double secs, int seen, time_t now) {
+  if (name == "MARGIN") return {"SOON", (4 - (long)(secs / 4) % 4) * 60LL};
+  if (name == "RETIRE") {
+    const long long left = (29LL + std::min(seen, 970)) * 365 * 86400;  // at most "999Y"
+    return {TimeText("%Y", now + left), left};
+  }
+  return {"??:??", DoomIn(secs)};
+}
+
+// `s` in exactly `slots` characters (spaces show as blank tiles): centred,
+// any odd space on the right; or right-aligned.
+inline std::string Slots(const std::string &s, size_t slots, bool right) {
+  const std::string t = s.substr(0, slots);
+  const size_t pad = slots - t.size();
+  return right ? std::string(pad, ' ') + t : std::string(pad / 2, ' ') + t + std::string(pad - pad / 2, ' ');
+}
+
+// Which countdowns the three rows show. Three load in; then every quarter of
+// the card's time the next one in the list flips in, top row first and on
+// down, so one showing goes through six, and the next showing carries on
+// down the list from there (all of it, in turn).
+class DepartureRows {
+ public:
+  using List = std::vector<std::pair<std::string, long long>>;
+
+  // Once per frame. `age` 0: the card is (re)appearing, so load three.
+  void Step(const List &list, double secs, double age, double every) {
+    const size_t n = list.size();
+    if (age == 0) {
+      if (!loading_)
+        for (std::string &r : row_) n ? Put(&r, list) : r.clear();
+      loading_ = true, turn_ = 0, last_ = secs;  // the swaps count from when it's in place
+      return;
+    }
+    loading_ = false;
+    if (n > 3 && secs - last_ >= every) {
+      Put(&row_[turn_], list);
+      turn_ = (turn_ + 1) % 3, last_ = secs;
+    }
+  }
+  const std::string &Row(int i) const { return row_[i]; }
+  int Seen(const std::string &name) const {  // how many times it has come round
+    const auto it = seen_.find(name);
+    return it == seen_.end() ? 0 : it->second;
+  }
+
+ private:
+  void Put(std::string *row, const List &list) {
+    *row = list[next_++ % list.size()].first;
+    ++seen_[*row];
+  }
+
+  std::map<std::string, int> seen_;
+  std::string row_[3];
+  size_t next_ = 0;  // the next one to show (index into the list)
+  int turn_ = 0;     // the row that swaps next
+  double last_ = 0;  // secs of the last load or swap
+  bool loading_ = false;
+};
+
+// The board's columns: where each starts, how many tiles, right-aligned?
+struct FlapColumn {
+  int x;
+  size_t slots;
+  bool right;
+};
+inline constexpr FlapColumn kDepartName{2, 9, false}, kDepartAt{60, 6, true}, kDepartIn{103, 4, true};
+
+inline void DrawDepartures(Canvas *c, const Fonts &f, const Display &d, double secs, double age, FlapBoard *board,
+                           DepartureRows *rows) {
   const time_t now = EffNow(d);
+  DepartureRows::List list;  // still to come (epoch 0: a joke, always)
+  for (const auto &dep : d.departures)
+    if (dep.second == 0 || dep.second > now) list.push_back(dep);
+  board->Begin(secs, age);
+  rows->Step(list, secs, age, std::max(1, d.card_span) / 4.0);
   const int hb = 1 + f.tiny->baseline();
-  DrawText(c, *f.tiny, 2, hb, kLabel, "NEXT");
-  DrawText(c, *f.tiny, 60, hb, kLabel, "AT");
+  Centered(c, *f.tiny, kDepartName.x + 27, hb, kLabel, "NEXT");
+  RightText(c, *f.tiny, kDepartAt.x + 6 * kDepartAt.slots - 2, hb, kLabel, "AT");
   RightText(c, *f.tiny, 126, hb, kLabel, "IN");
-  int row = 0;
-  for (const auto &dep : d.departures) {
-    if (dep.second <= now || row == 3) continue;
-    const int top = 10 + row * 14;
-    std::string at = TimeText("%I:%M", dep.second);
-    if (at[0] == '0') at.erase(0, 1);
-    at += TimeText("%p", dep.second)[0];  // "9:00P"
-    const std::string in = DepartIn(dep.second - now);
-    FlapText(c, *f.small, 2, top, dep.first, age, row * 3);
-    FlapText(c, *f.small, 60, top, at, age, row * 3 + 1);
-    FlapText(c, *f.small, 127 - 6 * (int)in.size(), top, in, age, row * 3 + 2);
-    ++row;
+  for (int r = 0; r < 3; ++r) {
+    std::string name = rows->Row(r), at, in;
+    for (const auto &dep : list) {
+      if (dep.first != name) continue;
+      long long left = dep.second - now;
+      if (dep.second) {
+        at = DepartAt(dep.second, now);
+      } else {
+        auto [joke_at, joke_left] = Joke(name, secs, rows->Seen(name), now);
+        at = joke_at, left = joke_left;
+      }
+      in = DepartIn(left);
+    }
+    if (at.empty()) name.clear();  // gone (it was earlier than now): an empty row till its turn
+    const int top = 10 + r * 14;
+    const std::pair<FlapColumn, std::string> cells[] = {{kDepartName, name}, {kDepartAt, at}, {kDepartIn, in}};
+    for (const auto &[col, text] : cells) board->Text(c, *f.small, col.x, top, Slots(text, col.slots, col.right));
   }
   Centered(c, *f.tiny, 64, 56 + f.tiny->baseline(), kFlat,
            Upper(TimeText("%a %b %e", now)) + "  " + TimeText("%l:%M %p", now));
@@ -563,13 +734,15 @@ inline void DrawWeek(Canvas *c, const Fonts &f, const Display &d) {
 // State the animated cards keep between frames.
 struct CardState {
   Life life;
+  FlapBoard flaps;  // the departures board...
+  DepartureRows departures;  // ...and what its rows show
 };
 
 // Draw card `name`. `age`: seconds it has been on screen (the departure
 // board's flaps spin at first); `frame` advances the ambient cards.
 inline void DrawCard(Canvas *c, const Fonts &f, const Display &d, const std::string &name, double secs,
                      double age, long frame, CardState *st) {
-  if (name == "departures") DrawDepartures(c, f, d, age);
+  if (name == "departures") DrawDepartures(c, f, d, secs, age, &st->flaps, &st->departures);
   else if (name == "book") DrawBook(c, f, d);
   else if (name == "chart") DrawChart(c, f, d);
   else if (name == "vol") DrawVol(c, f, d);

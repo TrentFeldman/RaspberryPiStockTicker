@@ -1,7 +1,7 @@
 // screen.h - which screen to draw right now.
 //
 //   display.txt unreadable ............................ NO DATA + the reason
-//   mode sleep ........................................ night sky (night_sky.h)
+//   mode sleep ........................................ a night scene (night_sky.h)
 //   no quotes and no account yet ...................... NO DATA + health / "fetcher starting?"
 //   a card's time (cards.h CardAt) .................... that card, full screen
 //   market hours (not an account mode) with quotes ... one stock, full screen (screen_stock.h)
@@ -59,13 +59,14 @@ struct Slide {
   Pick from, current;
   double start = -1;  // secs when the slide began (< 0: none)
   double since = 0;   // secs when `current` came on screen
+  double from_since = 0;  // ...and when `from` did
   long frame = -10;   // the last frame drawn
 };
 
 // Things that move across frames and remember where they were.
 struct Animation {
   StripScroller strip;
-  ShootingStar shooting_star;
+  NightScenes night;
   CardState cards;
   Slide slide;
 };
@@ -111,7 +112,7 @@ inline void DrawPick(Canvas *c, const Fonts &f, const Layout &layout, const Disp
       else DrawNoData(c, f, fr.health.empty() ? "no quotes yet (fetcher starting?)" : fr.health);
       break;
     case Pick::kSleep:
-      DrawNightSky(c, d, fr.secs, &anim->shooting_star);
+      DrawNightSky(c, d, fr.secs, fr.epoch ? fr.epoch : time(nullptr), &anim->night);
       break;
     case Pick::kStock:
       DrawStockFull(c, f, p.quote, fr.health, d, fr.secs);
@@ -147,7 +148,7 @@ inline void DrawScreen(Canvas *c, const Fonts &f, const Layout &layout, const Di
   if (key != s.key) {
     const bool continuous = fr.frame - s.frame <= 2;  // drawn just before (not after a pause, or at start-up)
     s.start = continuous && now.Slides() && s.current.Slides() && now.mode == s.current.mode ? fr.secs : -1;
-    s.from = s.current, s.current = now, s.key = key, s.since = fr.secs;
+    s.from = s.current, s.current = now, s.key = key, s.from_since = s.since, s.since = fr.secs;
   }
   s.frame = fr.frame;
   const double t = s.start >= 0 ? (fr.secs - s.start) / kSlideSec : 1;
@@ -155,7 +156,7 @@ inline void DrawScreen(Canvas *c, const Fonts &f, const Layout &layout, const Di
     const double eased = 1 - (1 - t) * (1 - t) * (1 - t);  // fast, then settling
     const int dx = (int)std::lround(c->width() * eased);
     SlideCanvas out(c, -dx), in(c, c->width() - dx);
-    DrawPick(&out, f, layout, d, fr, anim, s.from, fr.secs - s.since);
+    DrawPick(&out, f, layout, d, fr, anim, s.from, fr.secs - s.from_since);
     DrawPick(&in, f, layout, d, fr, anim, now, 0);
   } else {
     DrawPick(c, f, layout, d, fr, anim, now, fr.secs - s.since);
